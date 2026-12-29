@@ -1,0 +1,721 @@
+# Playroom smoke test: banks, items, toys, knobs, songs, teaching, mash party, nap and wake.
+wait 1200
+expect canvas_cuts 0
+expect bank 0
+expect item 0
+expect friends 0
+expect night 10
+# An animal key sounds and counts a note.
+tapkey 7 100
+wait 200
+expect notes 1
+# A new animal note cuts the last call short, so runs sound like a tune.
+key 7 down
+wait 100
+key 10 down
+wait 100
+expect voices 1
+key 7 up
+key 10 up
+wait 1500
+# ALGORITHM picks the next animal, PRESET the next bank.
+turn ALGO 1
+expect item 1
+turn PRESET 1
+expect bank 1
+turn ALGO 2
+expect item 2
+# A quick tap on the violin still plays a whole note, then fades.
+turn ALGO 1
+expect item 3
+wait 1500
+tapkey 7 100
+wait 300
+expect voices 1
+wait 1500
+expect voices 0
+turn PRESET 1
+expect bank 2
+# Only the lit drum keys play.
+wait 1500
+tapkey 0 100
+wait 50
+expect voices 0
+tapkey 7 100
+wait 50
+expect voices 1
+turn PRESET 1
+expect bank 3
+# Vehicles: each one sounds on a key.
+tapkey 7 100
+wait 50
+expect voices 1
+wait 1500
+tapkey 7 100
+wait 250
+shot veh_0.png
+turn ALGO 1
+wait 1500
+tapkey 9 100
+wait 250
+shot veh_1.png
+turn ALGO 1
+wait 1500
+tapkey 11 100
+wait 250
+shot veh_2.png
+turn ALGO 1
+wait 1500
+tapkey 7 100
+wait 250
+shot veh_3.png
+turn ALGO 1
+wait 1500
+tapkey 9 100
+wait 250
+shot veh_4.png
+turn ALGO 1
+wait 1500
+tapkey 11 100
+wait 250
+shot veh_5.png
+turn ALGO 1
+wait 1500
+tapkey 7 100
+wait 250
+shot veh_6.png
+turn ALGO 1
+wait 1500
+tapkey 9 100
+wait 250
+shot veh_7.png
+turn ALGO 1
+wait 1500
+tapkey 9 100
+wait 250
+shot veh_8.png
+turn ALGO 1
+expect item 0
+turn PRESET 1
+expect bank 4
+# Under the sea: each one sounds on a key, and a held note lets go cleanly.
+wait 1500
+tapkey 7 100
+wait 50
+expect voices 1
+wait 200
+shot sea_0.png
+turn ALGO 1
+wait 1500
+tapkey 9 100
+wait 50
+expect voices 1
+wait 200
+shot sea_1.png
+turn ALGO 1
+wait 1500
+tapkey 11 100
+wait 50
+expect voices 1
+wait 200
+shot sea_2.png
+turn ALGO 1
+wait 1500
+tapkey 7 100
+wait 50
+expect voices 1
+wait 200
+shot sea_3.png
+turn ALGO 1
+wait 1500
+tapkey 9 100
+wait 50
+expect voices 1
+wait 200
+shot sea_4.png
+turn ALGO 1
+wait 1500
+tapkey 11 100
+wait 50
+expect voices 1
+wait 200
+shot sea_5.png
+turn ALGO 1
+expect item 0
+wait 3000
+expect voices 0
+turn PRESET 1
+expect bank 5
+# Outer space: each one sounds on a key, and a held note lets go cleanly.
+wait 1500
+tapkey 7 100
+wait 50
+expect voices 1
+wait 200
+shot space_0.png
+turn ALGO 1
+wait 1500
+tapkey 9 100
+wait 50
+expect voices 1
+wait 200
+shot space_1.png
+turn ALGO 1
+wait 1500
+tapkey 11 100
+wait 50
+expect voices 1
+wait 200
+shot space_2.png
+turn ALGO 1
+wait 1500
+tapkey 7 100
+wait 50
+expect voices 1
+wait 200
+shot space_3.png
+turn ALGO 1
+wait 1500
+tapkey 9 100
+wait 50
+expect voices 1
+wait 200
+shot space_4.png
+turn ALGO 1
+wait 1500
+tapkey 11 100
+wait 50
+expect voices 1
+wait 200
+shot space_5.png
+turn ALGO 1
+expect item 0
+wait 3000
+expect voices 0
+turn PRESET 1
+expect bank 6
+# Monsters: each one sounds on a key, and a held note lets go cleanly.
+wait 1500
+tapkey 7 100
+wait 50
+expect voices 1
+wait 200
+shot monster_0.png
+turn ALGO 1
+wait 1500
+tapkey 9 100
+wait 50
+expect voices 1
+wait 200
+shot monster_1.png
+turn ALGO 1
+wait 1500
+tapkey 11 100
+wait 50
+expect voices 1
+wait 200
+shot monster_2.png
+turn ALGO 1
+wait 1500
+tapkey 7 100
+wait 50
+expect voices 1
+wait 200
+shot monster_3.png
+turn ALGO 1
+wait 1500
+tapkey 9 100
+wait 50
+expect voices 1
+wait 200
+shot monster_4.png
+turn ALGO 1
+wait 1500
+tapkey 11 100
+wait 50
+expect voices 1
+wait 200
+shot monster_5.png
+turn ALGO 1
+expect item 0
+wait 3000
+expect voices 0
+turn PRESET 1
+expect bank 0
+# Knobs: weather, friends, silly, echo.
+# K2 friends: one more per click, up to four, each a beat behind.
+turn K2 1
+expect friends 1
+turn K2 5
+expect friends 4
+wait 1500
+tapkey 7 100
+wait 50
+expect voices 5
+wait 300
+shot friends_4.png
+wait 1500
+turn K2 -5
+expect friends 0
+wait 1500
+turn K3 3
+expect silly 12
+# Silly all the way: googly eyes, confetti, a paper-doll turn and a robot voice.
+turn K3 22
+expect silly 100
+wait 2000
+tapkey 12 100
+wait 150
+shot silly_1.png
+tapkey 14 100
+wait 120
+shot silly_2.png
+wait 300
+shot silly_3.png
+wait 1500
+turn K3 -22
+expect silly 12
+# K1 weather: sunny, rainy, snowy, sunset, night.
+wait 1500
+tapkey 7 100
+wait 600
+shot wx_sunny.png
+turn K1 1
+expect night 30
+wait 1500
+tapkey 9 100
+wait 600
+shot wx_rainy.png
+turn K1 1
+expect night 50
+wait 1500
+shot wx_snowy.png
+turn K1 1
+expect night 70
+wait 1500
+shot wx_sunset.png
+turn K1 1
+expect night 90
+wait 1500
+shot wx_night.png
+turn K1 -1
+turn K1 -1
+turn K1 -1
+turn K1 -1
+expect night 10
+turn K4 1
+expect echo 4
+# OCT- and OCT+ shift the keys by octaves, -2 to +2.
+tap OCT+
+expect octave 1
+tap OCT+
+tap OCT+
+expect octave 2
+tap OCT-
+tap OCT-
+tap OCT-
+expect octave -1
+tap OCT+
+expect octave 0
+# ARP turns chord mode on: each key plays three notes.
+tap ARP
+expect chords 1
+wait 3000
+tapkey 7 100
+wait 50
+expect voices 3
+# Chords at full velocity, run fast: loud, but nothing distorts.
+expect clean 1
+tapkey 7 127
+tapkey 11 127
+tapkey 14 127
+tapkey 19 127
+tapkey 23 127
+wait 1500
+expect clean 1
+wait 3000
+tap ARP
+expect chords 0
+# Toy buttons.
+tap FX
+expect toys 1
+tap HOME
+wait 100
+# Mash six keys fast for a party.
+tapkey 1 90
+tapkey 3 90
+tapkey 5 90
+tapkey 8 90
+tapkey 10 90
+tapkey 12 90
+wait 50
+expect party 1
+wait 3000
+expect party 0
+# SELECT shows a song card that hides itself; a key hides it at once.
+expect song 0
+turn SELECT 1
+expect song 1
+expect song_card 1
+wait 400
+shot song_card.png
+wait 3000
+expect song_card 0
+turn SELECT -1
+expect song 0
+expect song_card 1
+tapkey 0 100
+expect song_card 0
+# REC plays along: the next key lights (Twinkle starts C4 C4 G4).
+tap REC
+expect teach_on 1
+expect teach 0
+tapkey 7 100
+expect teach 1
+tapkey 9 100
+expect teach 1
+tapkey 7 100
+tapkey 14 100
+expect teach 3
+wait 2000
+shot play_along.png
+turn SELECT 1
+wait 400
+shot song_1.png
+turn SELECT 1
+wait 400
+shot song_2.png
+turn SELECT 1
+wait 400
+shot song_3.png
+turn SELECT 1
+wait 400
+shot song_4.png
+turn SELECT 1
+wait 400
+shot song_5.png
+turn SELECT 1
+wait 400
+shot song_6.png
+turn SELECT 1
+wait 400
+shot song_7.png
+turn SELECT 1
+wait 400
+shot song_8.png
+turn SELECT 1
+wait 400
+shot song_9.png
+turn SELECT 1
+wait 400
+shot song_10.png
+turn SELECT 1
+wait 400
+shot song_11.png
+turn SELECT 1
+expect song 0
+tap REC
+expect teach_on 0
+# PLAY plays the song in the current sound, SELECT changes it.
+tap PLAY
+wait 300
+expect playing 1
+wait 1500
+shot song_playing.png
+turn SELECT 1
+expect song 1
+expect playing 1
+expect playing_song 1
+# Changing the sound keeps the song going in the new sound.
+turn PRESET 1
+expect playing 1
+expect playing_song 1
+turn ALGO 1
+expect playing 1
+turn PRESET -1
+tap PLAY
+wait 100
+expect playing 0
+# Nap after a minute idle, wake on any key.
+wait 61000
+expect sleeping 1
+# The nap is silent.
+expect toys 0
+wait 8000
+expect sleeping 1
+expect toys 0
+# Two more minutes asleep: deep nap, backlight at minimum and lights off.
+wait 115000
+expect sleeping 2
+shot deep_nap.png
+tapkey 7 80
+wait 100
+expect sleeping 0
+expect canvas_cuts 0
+
+# spoken names: loud when quiet, soft over a playing song
+wait 3000
+expect playing 0
+turn ALGO 1
+expect say_soft 0
+expect voices 0
+wait 1500
+expect saying -1
+turn SELECT 1
+expect song 2
+expect saying 47
+expect say_soft 0
+wait 2500
+tap PLAY
+wait 1500
+turn SELECT 1
+expect song 3
+expect saying 48
+expect say_soft 1
+wait 2500
+expect clean 1
+tap PLAY
+
+# Headphone stereo, expressive key pressure, and piano voice auto-off.
+wait 2000
+turn PRESET 1
+expect bank 1
+turn ALGO -4
+expect item 0
+wait 1500
+# Held piano note ends cleanly once decayed (no stuck CPU voice).
+key 7 down 100 0
+wait 5500
+expect voices 0
+key 7 up
+# Speaker stays mono (stereo_diff == 0); headphones widen friends, echo and room cleanly.
+turn ALGO 3
+wait 1500
+turn K2 1
+turn K2 1
+expect stereo_diff 0
+key 7 down 100 0
+wait 300
+expect stereo_diff 0
+expect pressure 0
+key 7 up
+wait 800
+jack in
+wait 100
+key 7 down 100 110
+wait 300
+expect pressure 77
+expect clean 1
+key 7 up
+jack out
+turn K2 -2
+wait 200
+expect canvas_cuts 0
+
+
+# With nothing sounding the engine rests, and a key wakes it.
+wait 12000
+expect resting 1
+key 7 down 100 0
+wait 60
+expect resting 0
+key 7 up
+
+# My tune: hold SEQ to hear the last thing you played. A tap is still just a drum roll.
+wait 5000
+key 7 down 100 0
+wait 200
+key 7 up
+wait 200
+key 9 down 100 0
+wait 200
+key 9 up
+wait 200
+key 11 down 100 0
+wait 200
+key 11 up
+expect tune_notes 3
+wait 1200
+tap SEQ
+expect tune 0
+press SEQ
+wait 760
+release SEQ
+expect tune 1
+wait 450
+expect lit_keys 1
+expect voices >0
+wait 3000
+expect tune 0
+expect tune_notes 3
+press SEQ
+wait 760
+release SEQ
+expect tune 1
+tap PLAY
+expect tune 0
+expect playing 0
+
+# Copycat: hold REC, watch, then copy. Right gets longer, wrong shows it again, REC ends it.
+wait 3000
+press REC
+wait 760
+release REC
+expect teach_on 0
+expect copycat 1
+expect copy_len 2
+expect copy_rig 0
+wait 950
+expect lit_keys 1
+shot copycat_show.png
+wait 1800
+expect copycat 2
+shot copycat_turn.png
+tapkey 7 100
+wait 60
+tapkey 9 100
+wait 60
+expect copycat 3
+expect copy_len 3
+expect copy_rig 0
+shot copycat_win.png
+wait 5000
+expect copycat 2
+tapkey 12 100
+wait 60
+expect copycat 2
+tapkey 14 100
+wait 60
+expect copycat 4
+expect copy_len 3
+shot copycat_oops.png
+wait 5000
+expect copycat 2
+tap REC
+expect copycat 0
+expect teach_on 0
+tap REC
+expect teach_on 1
+tap REC
+expect teach_on 0
+expect clean 1
+
+# A light runs out from each key, and a visitor drops in now and then.
+wait 2000
+key 13 down 100 0
+wait 90
+expect lit_keys >1
+key 13 up
+wait 1000
+expect lit_keys 0
+expect canvas_cuts 0
+
+# A finger that wavers on a held key does not redraw the screen: only the 8 pictures a second do.
+turn PRESET -1
+wait 6000
+key 7 down 100 40
+wait 1000
+expect redraws >0
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+key 7 down 100 48
+wait 20
+key 7 down 100 40
+wait 20
+key 7 down 100 44
+wait 20
+expect redraws <11
+key 7 up
+expect canvas_cuts 0

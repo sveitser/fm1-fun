@@ -1,0 +1,31 @@
+name = "playroom"
+title = "Playroom"
+id_prefix = "FM-1_7215"
+usb_manufacturer = "Playroom"
+usb_product = "Playroom FM-1"
+usb_audio_in = true
+usb_audio_out = false
+usb_serial = true
+tagline = "A toy box of animals, instruments, drums, vehicles, sea creatures and songs"
+description = "A kid-friendly FM-1 firmware across seven banks: 16 animals, 12 instruments, 8 drum kits, 9 vehicles, 6 sea creatures, 6 space friends and 6 monsters. Every key makes a paper cut-out character bounce and sing, PLAY sings 12 public-domain songs while key lights teach the tune, Copycat is a game of follow the notes, and every button is a toy sound. Nothing can be saved or broken."
+tags = ["synth"]
+author = "Brian Greenbaum"
+licence = "MIT"
+repo = "https://github.com/BrianGreenbaum/fm-1-playroom"
+install = "https://fm-1-playroom.vercel.app/install/"
+site = "https://fm-1-playroom.vercel.app/"
+screenshot = "demo/card.png"
+credits = "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
+words = "words.tsv"
+
+backlight = true
+headphones = true
+o2 = ["sound.c"]
+cpu2 = true
+cpu2_fallback = true
+audio_aside = true
+font_trim = true
+font_pack = true
+boot_pack = true
+app_end = 0xCC000              # the bigger app slot (fm1-base): [0x4000, 0xCC000), app.bin up to 815,036 B (was 581,564);
+                               # the store's pairs at 0xCC000 and 0xDC000 (app.h) sit right above it, nothing moves
