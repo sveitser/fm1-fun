@@ -174,7 +174,7 @@ static void effects(uint32_t now, float t)
             rounded(&c, -5, -3, 10, 6, 1, colors[i % 6u], 0);
         }
         if (pa < 1.6f)
-            offer_top("PARTY!", party_at, 1.6f, C_YELLOW, C_DARK, now);
+            offer_top("派对！", party_at, 1.6f, C_YELLOW, C_DARK, now);
     }
     /* Weather in front of everyone: rain streaks and drifting snowflakes; in space, a meteor shower and star dust */
     if (bank == BANK_SPACE && wx_w[WX_RAIN] > .1f) {
@@ -269,7 +269,7 @@ static void effects(uint32_t now, float t)
         int on = ((unsigned)(si * 4.0f)) & 1u;
         circle(&screen, 28, 26, 14, on ? C_RED : C_BLUE, 1);
         rounded(&screen, 18, 38, 20, 8, 2, C_DARK, 0);
-        offer_top("WEE-OO!", fx_at[TOY_SIREN], 1.6f, C_LIGHT, on ? C_RED : C_BLUE, now);
+        offer_top("呜哇！", fx_at[TOY_SIREN], 1.6f, C_LIGHT, on ? C_RED : C_BLUE, now);
     }
     float wh = age_s(fx_at[TOY_WHOOSH], now);
     if (wh < 1.1f)
@@ -290,12 +290,12 @@ static void effects(uint32_t now, float t)
         }
     float ho = age_s(fx_at[TOY_HONK], now);
     if (ho < .9f)
-        offer_top("HONK!", fx_at[TOY_HONK], .9f, C_YELLOW, C_DARK, now);
+        offer_top("叭叭！", fx_at[TOY_HONK], .9f, C_YELLOW, C_DARK, now);
     float za = age_s(fx_at[TOY_ZAP], now);
     if (za < .6f) {
         float bolt[12] = {110, 0, 140, 0, 122, 40, 146, 40, 96, 110, 112, 54};
         poly(&screen, bolt, 6, C_YELLOW, 1);
-        offer_top("ZAP!", fx_at[TOY_ZAP], .6f, C_LIGHT, C_ORANGE, now);
+        offer_top("滋！", fx_at[TOY_ZAP], .6f, C_LIGHT, C_ORANGE, now);
     }
     float ta = fm_minf(age_s(fx_at[TOY_TADA], now), age_s(fx_at[TOY_STAR], now));
     float tok = age_s(teach_ok_at, now);
@@ -308,10 +308,10 @@ static void effects(uint32_t now, float t)
         }
     }
     if (age_s(fx_at[TOY_TADA], now) < 1.3f)
-        offer_top("TA-DA!", fx_at[TOY_TADA], 1.3f, C_PINK, C_DARK, now);
+        offer_top("锵锵！", fx_at[TOY_TADA], 1.3f, C_PINK, C_DARK, now);
     float wake = age_s(wake_at, now);
     if (wake < 1.3f)
-        offer_top("PEEKABOO!", wake_at, 1.3f, C_LIGHT, C_DARK, now);
+        offer_top("躲猫猫！", wake_at, 1.3f, C_LIGHT, C_DARK, now);
     if (sleeping) {
         float z = fm_fabsf(t * .6f - fm_floorf(t * .6f)), z2 = t * .6f + .5f;
         z2 -= fm_floorf(z2);
@@ -340,16 +340,16 @@ static int song_banner(uint32_t now)
     Xf screen = xf(0, 0, 1, 1, 0);
     float ok = fm_minf(age_s(teach_ok_at, now), 1.0f);
     rounded(&screen, -10, -12, 260, playing ? 42 : 56, 14, ok < .25f && !playing ? C_YELLOW : C_GRN, 1);
-    const felucca_font_t *f = text_w(&FONT_B, sg->name) < 224 ? &FONT_B : &FONT_S;
+    const felucca_font_t *f = zh_w(&FONT_B, sg->name) < 224 ? &FONT_B : &FONT_S;
     text_center(120, playing ? 13 : 10, playing ? f : &FONT_S, sg->name, C_LIGHT);
     if (!playing) {
-        static const char *const note_names[12] = {"C", "C SHARP", "D", "E FLAT", "E", "F", "F SHARP", "G", "A FLAT", "A", "B FLAT", "B"};
-        char line[24] = "PRESS ";
+        static const char *const note_names[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+        char line[24] = "按 ";
         const char *nn = note_names[song_note(sg, pos) % 12];
-        unsigned n = 6;
+        unsigned n = 4;                              /* 按 is three bytes, then a space */
         while (*nn && n < sizeof line - 1u) line[n++] = *nn++;
         line[n] = 0;
-        text_center(120, 28, &FONT_B, line, ok < .25f ? C_DARK : C_LIGHT);
+        text_center(120, 28, &FONT_M, line, ok < .25f ? C_DARK : C_LIGHT);
     }
     float done = (float)(pos % sg->count) / (float)sg->count;
     float y = playing ? 26.0f : 42.0f;
@@ -372,7 +372,7 @@ static void song_card(uint32_t now, float t)
     Pose p = {.t = t};
     Xf pic = xf(120, 120.0f - 18.0f * k, .86f * k, .82f * k, 0);
     draw_song_picture(&pic, song, fm_sin_turns(t * .25f) * .06f, &p);
-    const felucca_font_t *f = text_w(&FONT_M, songs[song].name) < 176 ? &FONT_M : &FONT_B;
+    const felucca_font_t *f = zh_w(&FONT_M, songs[song].name) < 176 ? &FONT_M : &FONT_B;
     paper_still = 1;
     text_center(120, 176, f, songs[song].name, C_LIGHT);
 }
@@ -401,7 +401,7 @@ static void cards(uint32_t now)
     if (meter_label && ma < 1.1f) {
         Xf screen = xf(0, 0, 1, 1, 0);
         rounded(&screen, 16, 8, 208, 34, 17, C_LIGHT, 1);
-        cv_text(30, 17, &FONT_S, meter_label, paper_rgb[C_DARK]);
+        zh_text(30, 17, &FONT_S, meter_label, paper_rgb[C_DARK]);
         for (unsigned i = 0; i < 10; ++i)
             circle(&screen, 104.0f + (float)i * 11.0f, 25, 4, (unsigned)meter_value >= i * 10u + 5u ? C_ORANGE : C_CREAM, 0);
     }
@@ -606,11 +606,11 @@ static void stage_animals(uint32_t now, float t)
             draw_animal(&side, who, &ps);
         }
     }
-    Xf body = xf(120 + m.dx + (animal == AN_ELEPHANT ? 6.0f : 0), 198.0f - m.lift, m.scale * (1.0f + m.sq) * m.flip, m.scale * (1.0f - m.sq), m.rot);
+    Xf body = xf(120 + m.dx + (animal == AN_RHINO ? 10.0f : animal == AN_ELEPHANT ? 6.0f : 0), 198.0f - m.lift, m.scale * (1.0f + m.sq) * m.flip, m.scale * (1.0f - m.sq), m.rot);
     draw_animal(&body, animal, &p);
     friends_layer(now, &p);
     if (wx_w[WX_RAIN] > .5f && !sleeping) {        /* rainy: the star of the show holds up an umbrella */
-        static const uint8_t heights[ANIMAL_COUNT] = {110, 90, 95, 95, 100, 70, 80, 105, 90, 125, 70, 108, 120, 115, 105, 110};
+        static const uint8_t heights[ANIMAL_COUNT] = {110, 90, 95, 95, 100, 70, 80, 125, 90, 132, 70, 108, 120, 115, 105, 110, 108, 98};
         /* in the animal's own frame (feet at y = 0, facing left): the arm starts at the chest and ends in a paw */
         float sx, sy, hx, hy, top = -(float)heights[animal] - 22.0f;
         int arm, paw;
@@ -621,6 +621,8 @@ static void stage_animals(uint32_t now, float t)
         } else if (animal == AN_DUCK || animal == AN_BIRD || animal == AN_CHICK || animal == AN_ROOSTER) {
             float h = (float)heights[animal];
             sx = -6; sy = -h * .42f; hx = 2; hy = -h * .72f; arm = birds[animal].wing; paw = birds[animal].wing;
+        } else if (!quads[animal].body_rx) {                                     /* side-on (side.c): it stands on their back */
+            sx = sy = 0; hx = 14; hy = -88; arm = paw = -1;
         } else {
             const Quad *q = &quads[animal];
             float cy = -q->leg_h - q->body_ry * .55f;
@@ -644,18 +646,55 @@ static void stage_animals(uint32_t now, float t)
             poly(&u, stripe, 3, C_YELLOW, 0);
         }
         circle(&u, 0, -r * .35f - 3, 3, C_DARK, 0);
-        {                                                                        /* the arm, a paper strip with its shadow */
+        if (arm >= 0) {                                                          /* the arm, a paper strip with its shadow */
             float dx = hx - sx, dy = hy - sy, len = fm_sqrtf(dx * dx + dy * dy) + .01f;
             float nx = -dy / len * 5.5f, ny = dx / len * 5.5f;
             const float strip[8] = {sx + nx, sy + ny, hx + nx, hy + ny, hx - nx, hy - ny, sx - nx, sy - ny};
             poly(&body, strip, 4, arm, 1);
             circle(&body, sx, sy, 5.5f, arm, 0);
         }
-        circle(&body, hx, hy, 7.5f, paw, 1);                                     /* the paw, gripping the handle */
+        if (paw >= 0)
+            circle(&body, hx, hy, 7.5f, paw, 1);                                     /* the paw, gripping the handle */
     }
     float a = age_s(hit_at, now);
     if (a < .9f && !sleeping && !item_card_up(now))
         offer_top(animal_words[animal], hit_at, .9f, C_LIGHT, C_DARK, now);
+}
+
+/* Dinosaurs: a smoking volcano, a far-off hill and big ferns */
+static void stage_dinos(uint32_t now, float t)
+{
+    sky(now, 0);
+    ground(0);
+    Xf screen = xf(0, 0, 1, 1, 0);
+    int who = items[BANK_DINOS];
+    float a = age_s(hit_at, now), any = panel_keys ? 1.0f : a < 1.2f ? 1.0f - a / 1.2f : 0;
+    paper_still = 1;
+    const float volcano[12] = {142, 196, 178, 112, 186, 116, 198, 111, 206, 114, 250, 196};
+    poly(&screen, volcano, 6, C_BROWN, 0);
+    const float lava[14] = {178, 112, 186, 116, 198, 111, 206, 114, 212, 130, 196, 124, 186, 138};
+    poly(&screen, lava, 7, C_RED, 0);
+    paper_still = 0;
+    for (int i = 0; i < 3; ++i) {                                                    /* it puffs harder while he plays */
+        float u = t * (.12f + .2f * any) + (float)i / 3.0f;
+        u -= fm_floorf(u);
+        circle(&screen, 192.0f + u * 14.0f, 104.0f - u * (30.0f + 20.0f * any), 5.0f + u * 9.0f, any > .4f ? C_ORANGE : C_LIGHT, 0);
+    }
+    for (int side = 0; side < 2; ++side) {                                           /* ferns */
+        Xf fern = xf(side ? 226.0f : 14.0f, 206, side ? -1.0f : 1.0f, 1, .03f * fm_sin_turns(t * .2f + (float)side * .4f));
+        for (int i = 0; i < 5; ++i) {
+            Xf leaf = xf_child(&fern, 0, 0, side ? .7f - .4f * (float)i : -.7f + .4f * (float)i);
+            ellipse(&leaf, 0, -26, 5, 27, i & 1 ? C_DGREEN : C_GREEN, 0);
+        }
+    }
+    Motion m = motion(now, t);
+    Pose p = pose_now(now, t, &m);
+    float s = m.scale * .95f;
+    Xf body = xf(116.0f + m.dx, 206.0f - m.lift, s * (1.0f + m.sq) * m.flip, s * (1.0f - m.sq), m.rot * .6f);
+    draw_dino(&body, who, &p);
+    friends_layer(now, &p);
+    if (a < .9f && !sleeping && !item_card_up(now))
+        offer_top(dino_words[who], hit_at, .9f, C_LIGHT, C_DARK, now);
 }
 
 static void music_bubbles(uint32_t now)
@@ -1105,6 +1144,7 @@ static void display_frame(void)
     cv_begin(SCREEN_W, SCREEN_H, swap16(day_bg));
     switch (bank) {
     case BANK_ANIMALS: stage_animals(now, t); break;
+    case BANK_DINOS: stage_dinos(now, t); break;
     case BANK_INSTRUMENTS: stage_instruments(now, t); break;
     case BANK_DRUMS: stage_drums(now, t); break;
     case BANK_SEA: stage_sea(now, t); break;

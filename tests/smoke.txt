@@ -1,4 +1,4 @@
-# Playroom smoke test: banks, items, toys, knobs, songs, teaching, mash party, nap and wake.
+# Smoke test: banks, items, toys, knobs, songs, teaching, mash party, nap and wake.
 wait 1200
 expect canvas_cuts 0
 expect bank 0
@@ -23,29 +23,54 @@ turn ALGO 1
 expect item 1
 turn PRESET 1
 expect bank 1
-turn ALGO 2
+# Dinosaurs: four, each roars on a key and stops the last roar, and a song can be sung in roars.
+wait 1500
+shot dino_0.png
+tapkey 7 100
+wait 50
+expect voices 1
+wait 100
+shot dino_0_roar.png
+turn ALGO 1
+expect item 1
+wait 1500
+shot dino_1.png
+tapkey 9 100
+wait 50
+expect voices 1
+wait 100
+shot dino_1_roar.png
+turn ALGO 1
 expect item 2
-# A quick tap on the violin still plays a whole note, then fades.
+wait 1500
+shot dino_2.png
+tapkey 11 100
+wait 50
+expect voices 1
+wait 100
+shot dino_2_roar.png
 turn ALGO 1
 expect item 3
 wait 1500
-tapkey 7 100
-wait 300
+shot dino_3.png
+tapkey 14 100
+wait 50
 expect voices 1
+wait 100
+shot dino_3_roar.png
+turn ALGO 1
+expect item 0
 wait 1500
-expect voices 0
+key 7 down
+wait 60
+key 10 down
+wait 100
+expect voices 1
+key 7 up
+key 10 up
+wait 1500
 turn PRESET 1
 expect bank 2
-# Only the lit drum keys play.
-wait 1500
-tapkey 0 100
-wait 50
-expect voices 0
-tapkey 7 100
-wait 50
-expect voices 1
-turn PRESET 1
-expect bank 3
 # Vehicles: each one sounds on a key.
 tapkey 7 100
 wait 50
@@ -97,7 +122,30 @@ shot veh_8.png
 turn ALGO 1
 expect item 0
 turn PRESET 1
+expect bank 3
+turn ALGO 2
+expect item 2
+# A quick tap on the violin still plays a whole note, then fades.
+turn ALGO 1
+expect item 3
+wait 1500
+tapkey 7 100
+wait 300
+expect voices 1
+wait 1500
+expect voices 0
+turn PRESET 1
 expect bank 4
+# Only the lit drum keys play.
+wait 1500
+tapkey 0 100
+wait 50
+expect voices 0
+tapkey 7 100
+wait 50
+expect voices 1
+turn PRESET 1
+expect bank 5
 # Under the sea: each one sounds on a key, and a held note lets go cleanly.
 wait 1500
 tapkey 7 100
@@ -145,7 +193,7 @@ expect item 0
 wait 3000
 expect voices 0
 turn PRESET 1
-expect bank 5
+expect bank 6
 # Outer space: each one sounds on a key, and a held note lets go cleanly.
 wait 1500
 tapkey 7 100
@@ -193,7 +241,7 @@ expect item 0
 wait 3000
 expect voices 0
 turn PRESET 1
-expect bank 6
+expect bank 7
 # Monsters: each one sounds on a key, and a held note lets go cleanly.
 wait 1500
 tapkey 7 100
@@ -463,14 +511,14 @@ wait 1500
 expect saying -1
 turn SELECT 1
 expect song 2
-expect saying 47
+expect saying 53
 expect say_soft 0
 wait 2500
 tap PLAY
 wait 1500
 turn SELECT 1
 expect song 3
-expect saying 48
+expect saying 54
 expect say_soft 1
 wait 2500
 expect clean 1
@@ -478,9 +526,9 @@ tap PLAY
 
 # Headphone stereo, expressive key pressure, and piano voice auto-off.
 wait 2000
-turn PRESET 1
-expect bank 1
-turn ALGO -4
+turn PRESET 3
+expect bank 3
+turn ALGO -3
 expect item 0
 wait 1500
 # Held piano note ends cleanly once decayed (no stuck CPU voice).
@@ -565,7 +613,8 @@ expect teach_on 0
 expect copycat 1
 expect copy_len 2
 expect copy_rig 0
-wait 950
+expect saying 81
+wait 1450
 expect lit_keys 1
 shot copycat_show.png
 wait 1800

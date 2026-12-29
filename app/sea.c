@@ -1,10 +1,10 @@
 /* Under the sea: paper cut-outs about 200 wide, facing left like the animals, centred on (0, 0). */
 
 static const char *const sea_names[SEA_COUNT] = {
-    "WHALE", "DOLPHIN", "FISH", "CRAB", "JELLYFISH", "SUBMARINE",
+    "鲸鱼", "海豚", "小鱼", "螃蟹", "水母", "潜水艇",
 };
 static const char *const sea_words[SEA_COUNT] = {
-    "WHOOO!", "EEK EEK!", "BLUB BLUB!", "SNIP SNAP!", "WIBBLE!", "PING!",
+    "呜！", "吱吱！", "咕噜！", "咔嚓！", "晃晃！", "叮！",
 };
 
 static void sea_face(const Xf *t, float x, float y, float r, const Pose *p)

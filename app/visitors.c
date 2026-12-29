@@ -87,6 +87,6 @@ static void visitor_layer(uint32_t now, float t)
     draw_visitor(&v, who, t);
     if (age_s(visit_at, now) < 1.4f) {                      /* this once, ahead of the note's own word */
         top.word = NULL;
-        offer_top("HELLO!", visit_at, 1.4f, C_SKY2, C_DARK, now);
+        offer_top("你好！", visit_at, 1.4f, C_SKY2, C_DARK, now);
     }
 }

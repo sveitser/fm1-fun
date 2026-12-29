@@ -1,20 +1,19 @@
 {
   "schema": 1,
-  "id": "playroom",
-  "name": "Playroom",
-  "author": "Brian Greenbaum",
+  "id": "wanjufang",
+  "name": "Wanjufang",
+  "author": "sveitser (fork of Playroom by Brian Greenbaum)",
   "license": "MIT",
-  "tagline": "A toy box of animals, instruments, drums, vehicles, sea creatures and songs",
-  "description": "A kid-friendly FM-1 firmware across seven banks: 16 animals, 12 instruments, 8 drum kits, 9 vehicles, 6 sea creatures, 6 space friends and 6 monsters. Every key makes a paper cut-out character bounce and sing, PLAY sings 12 public-domain songs while key lights teach the tune, Copycat is a game of follow the notes, and every button is a toy sound. Nothing can be saved or broken.",
+  "tagline": "Playroom in Mandarin, with dinosaurs",
+  "description": "玩具房: a Mandarin Chinese toy box for the FM-1, for children who cannot read yet. Every name is spoken and written in Chinese. Eight banks: 18 animals, 4 dinosaurs, 9 vehicles, 12 instruments, 8 drum kits, 6 sea creatures, 6 space friends and 6 monsters. Every key makes a paper cut-out creature move and sing, PLAY plays 12 public-domain songs while the key lights teach the tune, and nothing can be saved or broken. An unofficial fork of Playroom by Brian Greenbaum.",
   "tags": ["synth"],
-  "install": "https://fm-1-playroom.vercel.app/install/",
-  "site": "https://fm-1-playroom.vercel.app/",
-  "source": "https://github.com/BrianGreenbaum/fm-1-playroom",
-  "screenshot": "demo/card.png",
+  "install": "https://github.com/sveitser/fm1-fun#install",
+  "site": "https://github.com/sveitser/fm1-fun",
+  "source": "https://github.com/sveitser/fm1-fun",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
     "features": ["usb-audio-in", "second-core", "velocity", "pressure", "screen-reader"]
   },
-  "credits": "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
+  "credits": "A fork of Playroom by Brian Greenbaum (MIT), built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
 }

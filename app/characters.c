@@ -11,7 +11,7 @@ typedef struct {
 
 enum { EARS_FLOP, EARS_POINT, EARS_ROUND, EARS_HANG, EARS_BIG, EARS_TALL };
 enum { SNOUT_MUZZLE, SNOUT_PIG, SNOUT_CAT, SNOUT_DOG, SNOUT_TRUNK, SNOUT_GOAT, SNOUT_LONG };
-enum { TAIL_TUFT, TAIL_CURL, TAIL_STUB, TAIL_LONG, TAIL_WAG, TAIL_HAIR };
+enum { TAIL_TUFT, TAIL_CURL, TAIL_STUB, TAIL_LONG, TAIL_WAG };
 
 typedef struct {
     uint8_t body, spot, head, muzzle, ear, ear_in, leg, hoof, tail, mane;
@@ -27,12 +27,12 @@ typedef struct {
 enum { BIRD_SONG, BIRD_DUCK, BIRD_CHICK, BIRD_OWL, BIRD_ROOSTER };
 
 static const char *const animal_names[ANIMAL_COUNT] = {
-    "COW", "DUCK", "CAT", "DOG", "SHEEP", "FROG", "BIRD", "LION",
-    "PIG", "HORSE", "CHICK", "OWL", "ELEPHANT", "DONKEY", "GOAT", "ROOSTER",
+    "奶牛", "鸭子", "小猫", "小狗", "绵羊", "青蛙", "小鸟", "狮子",
+    "小猪", "小马", "小鸡", "猫头鹰", "大象", "驴子", "山羊", "公鸡", "犀牛", "河马",
 };
 static const char *const animal_words[ANIMAL_COUNT] = {
-    "MOO!", "QUACK!", "MEOW!", "WOOF!", "BAA!", "RIBBIT!", "TWEET!", "ROAR!",
-    "OINK!", "NEIGH!", "PEEP!", "HOOT!", "TOOT!", "HEE-HAW!", "MAA!", "DOODLE-DOO!",
+    "哞！", "嘎嘎！", "喵！", "汪汪！", "咩！", "呱呱！", "啾啾！", "吼！",
+    "哼哼！", "咴咴！", "叽叽！", "咕咕！", "呜！", "啊呃！", "咩咩！", "喔喔喔！", "呼哧！", "哼哧！",
 };
 
 static const Quad quads[ANIMAL_COUNT] = {
@@ -44,12 +44,8 @@ static const Quad quads[ANIMAL_COUNT] = {
                 EARS_HANG, SNOUT_DOG, 0, TAIL_WAG, 0, 46, 26, 28, 26},
     [AN_SHEEP] = {C_LIGHT, 0, C_DGREY, C_DGREY, C_DGREY, C_PINK, C_DARK, C_DARK, C_LIGHT, 0,
                   EARS_FLOP, SNOUT_GOAT, 0, TAIL_STUB, 1, 50, 32, 28, 21},
-    [AN_LION] = {C_GOLD, 0, C_GOLD, C_CREAM, C_GOLD, C_BROWN, C_GOLD, 0, C_GOLD, C_ORANGE,
-                 EARS_ROUND, SNOUT_DOG, 0, TAIL_TUFT, 0, 52, 28, 30, 25},
     [AN_PIG] = {C_PIGPINK, 0, C_PIGPINK, C_PINK, C_PIGPINK, C_PINK, C_PIGPINK, 0, C_PINK, 0,
                 EARS_POINT, SNOUT_PIG, 0, TAIL_CURL, 0, 52, 30, 22, 26},
-    [AN_HORSE] = {C_BROWN, 0, C_BROWN, C_TAN, C_BROWN, C_DARK, C_BROWN, C_DARK, C_DARK, C_DARK,
-                  EARS_TALL, SNOUT_LONG, 0, TAIL_HAIR, 0, 52, 28, 40, 23},
     [AN_ELEPHANT] = {C_GREY, 0, C_GREY, C_GREY, C_GREY, C_PINK, C_GREY, C_DGREY, C_DGREY, 0,
                      EARS_BIG, SNOUT_TRUNK, 0, TAIL_STUB, 0, 58, 36, 30, 28},
     [AN_DONKEY] = {C_DGREY, C_GREY, C_DGREY, C_LIGHT, C_DGREY, C_PINK, C_DGREY, C_DARK, C_DARK, C_DARK,
@@ -103,16 +99,6 @@ static void quad_head(const Xf *body, const Quad *q, float hx, float hy, const P
 {
     float r = q->head_r, nod = -.10f * p->mouth + .04f * fm_sin_turns(p->t * .2f);
     Xf h = xf_child(body, hx, hy, nod);
-    if (q->mane) {
-        float pts[2 * 18];
-        for (unsigned i = 0; i < 18; ++i) {
-            float a = (float)i / 18.0f, rr = (i & 1u) ? r * 1.55f : r * 1.85f;
-            pts[2 * i] = fm_sin_turns(a + .25f) * rr;
-            pts[2 * i + 1] = fm_sin_turns(a) * rr;
-        }
-        if (animal == AN_LION)
-            poly(&h, pts, 18, q->mane, 1);
-    }
     switch (q->ears) {
     case EARS_FLOP:
         ellipse(&h, -r * 1.05f, -r * .5f, r * .45f, r * .24f, q->ear, 1);
@@ -171,7 +157,7 @@ static void quad_head(const Xf *body, const Quad *q, float hx, float hy, const P
         ellipse(&h, 0, -r * .1f, r * .8f, r * 1.05f, q->head, 1);
     else
         ellipse(&h, 0, 0, r, r * .92f, q->head, 1);
-    if (q->mane && animal != AN_LION)
+    if (q->mane)
         ellipse(&h, r * .1f, -r * .95f, r * .3f, r * .22f, q->mane, 0);
     if (q->spot && animal == AN_COW)
         ellipse(&h, r * .45f, -r * .45f, r * .32f, r * .25f, q->spot, 0);
@@ -245,7 +231,7 @@ static void draw_quad(const Xf *t, int animal, const Pose *p)
     switch (q->tail_style) {
     case TAIL_TUFT:
         stroke(t, bx * .9f, cy - by * .3f, bx * 1.25f, cy + by * .35f + wag * .3f, 3, q->tail);
-        ellipse(t, bx * 1.27f, cy + by * .5f + wag * .3f, 4, 6, animal == AN_LION ? C_ORANGE : q->tail, 0);
+        ellipse(t, bx * 1.27f, cy + by * .5f + wag * .3f, 4, 6, q->tail, 0);
         break;
     case TAIL_CURL:
         stroke(t, bx * .95f, cy - by * .2f, bx * 1.15f, cy - by * .5f, 3, q->tail);
@@ -261,10 +247,6 @@ static void draw_quad(const Xf *t, int animal, const Pose *p)
         break;
     case TAIL_WAG:
         stroke(t, bx * .9f, cy - by * .2f, bx * 1.25f + wag * .2f, cy - by * 1.1f + wag * .2f, 5, q->tail);
-        break;
-    default:
-        stroke(t, bx * .9f, cy - by * .4f, bx * 1.2f, cy + by * .2f, 6, q->tail);
-        stroke(t, bx * 1.2f, cy + by * .2f, bx * 1.15f, cy + by * .9f + wag * .2f, 6, q->tail);
         break;
     }
     /* back legs, then body, then front legs */
@@ -297,7 +279,7 @@ static void draw_quad(const Xf *t, int animal, const Pose *p)
         rounded(t, bx * .25f, -6, 12, 6, 2, q->hoof, 0);
     }
     float hx = -bx * .95f, hy = cy - by * .75f - q->head_r * .35f;
-    if (animal == AN_HORSE || animal == AN_DONKEY) {
+    if (animal == AN_DONKEY) {
         stroke(t, -bx * .45f, cy - by * .7f, hx + 12, hy - 14, 9, q->mane);
         stroke(t, -bx * .6f, cy - by * .2f, hx + 4, hy + 6, q->head_r * 1.1f, q->body);
         hy -= 6;
@@ -434,9 +416,22 @@ static void draw_frog(const Xf *t, const Pose *p)
         circle(t, -10.0f + (float)i * 12.0f, -52.0f - (float)(i & 1u) * 4.0f, 3, C_DGREEN, 0);
 }
 
+#include "side.c"
+
+/* an animal, or past ANIMAL_COUNT a dinosaur */
 static void draw_animal(const Xf *t, int animal, const Pose *p)
 {
-    if (animal == AN_FROG)
+    if (animal >= ANIMAL_COUNT)
+        draw_dino(t, animal - ANIMAL_COUNT, p);
+    else if (animal == AN_PONY)
+        draw_pony(t, p);
+    else if (animal == AN_RHINO)
+        draw_rhino(t, p);
+    else if (animal == AN_LION)
+        draw_lion(t, p);
+    else if (animal == AN_HIPPO)
+        draw_hippo(t, p);
+    else if (animal == AN_FROG)
         draw_frog(t, p);
     else if (animal == AN_DUCK || animal == AN_BIRD || animal == AN_CHICK || animal == AN_OWL || animal == AN_ROOSTER)
         draw_bird(t, animal, p);

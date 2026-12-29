@@ -1,4 +1,8 @@
 {
+ "allo": {
+  "root": 57.0,
+  "voiced": 1.0
+ },
  "bird": {
   "root": null,
   "voiced": 0.35
@@ -39,7 +43,11 @@
   "root": null,
   "voiced": 0.02
  },
- "horse": {
+ "hippo": {
+  "root": 50.0,
+  "voiced": 1.0
+ },
+ "pony": {
   "root": 94.04,
   "voiced": 0.64
  },
@@ -59,6 +67,10 @@
   "root": null,
   "voiced": 0.0
  },
+ "rhino": {
+  "root": 52.0,
+  "voiced": 1.0
+ },
  "rooster": {
   "root": 78.93,
   "voiced": 0.63
@@ -66,5 +78,17 @@
  "sheep": {
   "root": 55.1,
   "voiced": 0.88
+ },
+ "spino": {
+  "root": 60.0,
+  "voiced": 1.0
+ },
+ "trex": {
+  "root": 53.0,
+  "voiced": 1.0
+ },
+ "trike": {
+  "root": 55.0,
+  "voiced": 1.0
  }
 }

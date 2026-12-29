@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Level audit: predicts whether any sound or setup can overload Playroom's audio.
+"""Level audit: predicts whether any sound or setup can overload the audio.
 
 Runs the host build (./build.sh --host first) through every sound in every bank, in every setup
 (plain, 4 friends, chords, chords + friends, echo full, silly full, two octaves up, and a song playing),
@@ -18,18 +18,21 @@ things down, but nothing distorts. --calibrate prints each sound's loudest singl
 what the level trims in app/sound.c are made from (target 0.30).
 
   python3 tools/level_audit.py            # full sweep and report (about a minute)
-  python3 tools/level_audit.py --calibrate
+  python3 tools/level_audit.py --calibrate [bank ...]
 """
-import json, os, re, subprocess, sys, collections
+import collections, os, re, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HOST = os.path.join(ROOT, 'app', 'build', 'host', 'playroom_host')
-OUT = '/tmp/playroom_level_audit'
-BANKS = [('animal', 16), ('inst', 12), ('drums', 8), ('vehicle', 9), ('sea', 6), ('space', 6), ('monster', 6)]
-NAMES = {'animal': ["cow", "duck", "cat", "dog", "sheep", "frog", "bird", "lion", "pig", "horse", "chick", "owl", "elephant", "donkey", "goat", "rooster"],
+HOST = os.path.join(ROOT, 'app', 'build', 'host', 'wanjufang_host')
+OUT = '/tmp/wanjufang_level_audit'
+BANKS = [('animal', 18), ('dino', 4), ('vehicle', 9), ('inst', 12), ('drums', 8), ('sea', 6), ('space', 6), ('monster', 6)]   # as PRESETS turns
+NAMES = {'animal': ["pony", "rhino", "lion", "hippo", "elephant", "dog", "cat", "duck", "cow", "frog", "pig", "sheep",
+                    "chick", "rooster", "bird", "owl", "donkey", "goat"],   # as ALGORITHM turns
+         'dino': ["spino", "trex", "allo", "trike"],
          'inst': ["piano", "guitar", "banjo", "violin", "xylophone", "flute", "trumpet", "music box", "sax", "bass", "electric guitar", "clarinet"],
          'drums': ["toy drums", "bongos", "pots and pans", "body band", "rock", "marching", "steel drum", "latin"],
-         'vehicle': ["car", "train", "fire truck", "plane", "boat", "bike", "tractor", "rocket", "police car"],
+         'vehicle': ["plane", "train", "car", "fire truck", "police car", "rocket", "tractor", "boat", "bike"],
          'sea': ["whale", "dolphin", "fish", "crab", "jellyfish", "submarine"],
          'space': ["alien", "robot", "ufo", "astronaut", "planet", "shooting star"],
          'monster': ["fuzzy", "slime", "ghost", "dragon", "yeti", "giggle"]}
@@ -48,10 +51,11 @@ KEYS = ['mix_min', 'pk_toy', 'pk_echo', 'pk_room', 'pk_mix', 'pk_pre', 'lim_min'
 
 
 def host(lines):
-    path = os.path.join(OUT, 'script.txt')
-    with open(path, 'w') as f:
-        f.write('\n'.join(lines) + '\n')
-    return subprocess.run([HOST, path, OUT], capture_output=True, text=True).stdout
+    with tempfile.TemporaryDirectory(dir=OUT) as own:
+        path = os.path.join(own, 'script.txt')
+        with open(path, 'w') as f:
+            f.write('\n'.join(lines) + '\n')
+        return subprocess.run([HOST, path, own], capture_output=True, text=True).stdout
 
 
 def play_part(song):
@@ -74,8 +78,10 @@ def measure(bank, item, setup, song):
     return {k: int(vals.get(k, 0)) for k in KEYS}
 
 
-def calibrate():
+def calibrate(only=()):
     for b, (name, n) in enumerate(BANKS):
+        if only and name not in only:
+            continue
         keys = [7, 9, 11, 12, 14] if name == 'drums' else [0, 7, 14, 21, 26]
         peaks = []
         for i in range(n):
@@ -90,16 +96,12 @@ def calibrate():
 
 
 def sweep():
-    rows = []
-    for b, (bname, n) in enumerate(BANKS):
-        for i in range(n):
-            for setup in SETUPS:
-                for song in (False, True):
-                    if song and setup not in SONG_SETUPS:
-                        continue
-                    r = measure(b, i, setup, song)
-                    r.update(bank=bname, item=i, setup=setup + ('+song' if song else ''))
-                    rows.append(r)
+    todo = [(b, i, setup, song) for b, (_, n) in enumerate(BANKS) for i in range(n) for setup in SETUPS
+            for song in (False, True) if not song or setup in SONG_SETUPS]
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        rows = list(pool.map(lambda job: measure(*job), todo))
+    for r, (b, i, setup, song) in zip(rows, todo):
+        r.update(bank=BANKS[b][0], item=i, setup=setup + ('+song' if song else ''))
     by = collections.defaultdict(list)
     for r in rows:
         by[r['setup']].append(r)
@@ -121,6 +123,6 @@ def sweep():
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     if '--calibrate' in sys.argv:
-        calibrate()
+        calibrate([a for a in sys.argv[1:] if not a.startswith('-')])
     else:
         sys.exit(sweep())

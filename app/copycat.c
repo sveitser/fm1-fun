@@ -73,8 +73,8 @@ static void copycat_start(uint32_t now)
     cc_seed = now * 2654435761u | 1u;
     copycat_new();
     cc_reminded = 0;
-    copycat_enter(CC_SHOW, now + 900u);
-    app_say("COPY ME", NULL);
+    copycat_enter(CC_SHOW, now + 1400u);   /* once "copy me" has been said */
+    say_name(VOICE_COPY_ME);
 }
 
 static void copycat_stop(void)
@@ -107,7 +107,7 @@ static void copycat_key(unsigned key, uint32_t now)
     if (pad != cc_steps[cc_pos]) {
         copycat_toy(TOY_BOING, now);
         copycat_enter(CC_OOPS, now + 1500u);
-        app_say("TRY AGAIN", NULL);
+        say_name(VOICE_TRY_AGAIN);
         return;
     }
     teach_ok_at = now;
@@ -125,7 +125,7 @@ static void copycat_key(unsigned key, uint32_t now)
         copycat_add();
         copycat_enter(CC_WIN, now + 1700u);
     }
-    app_say("YOU DID IT", NULL);
+    say_name(VOICE_WELL_DONE);
 }
 
 static void copycat_tick(uint32_t now)
@@ -153,7 +153,7 @@ static void copycat_tick(uint32_t now)
     if (cc_pos == cc_len) {
         copycat_enter(CC_TURN, now);
         cc_wait_from = now;
-        app_say("YOUR TURN", NULL);
+        say_name(VOICE_YOUR_TURN);
         return;
     }
     int kind, idx, key = copycat_pads()[cc_steps[cc_pos++]];
@@ -172,7 +172,7 @@ static int copycat_banner(uint32_t now)
 {
     if (cc_state == CC_OFF)
         return 0;
-    static const char *const words[] = {"", "COPY ME!", "YOUR TURN!", "YOU DID IT!", "TRY AGAIN!"};
+    static const char *const words[] = {"", "跟我学！", "轮到你啦！", "你真棒！", "再试一次！"};
     static const uint8_t papers[] = {0, C_PURPLE, C_GRN, C_YELLOW, C_ORANGE};
     Xf screen = xf(0, 0, 1, 1, 0);
     float ok = age_s(teach_ok_at, now);

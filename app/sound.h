@@ -21,21 +21,16 @@ enum { MON_FUZZY, MON_SLIME, MON_GHOST, MON_DRAGON, MON_YETI, MON_GIGGLE, MON_CO
 enum { INST_PIANO, INST_GUITAR, INST_BANJO, INST_VIOLIN, INST_XYLO, INST_FLUTE, INST_TRUMPET, INST_MUSICBOX,
        INST_SAX, INST_BASS, INST_EGUITAR, INST_CLARINET, INST_COUNT };
 enum { KIT_TOY, KIT_BONGO, KIT_POTS, KIT_BODY, KIT_ROCK, KIT_MARCH, KIT_STEEL, KIT_LATIN, KIT_COUNT };
-enum { AN_COW, AN_DUCK, AN_CAT, AN_DOG, AN_SHEEP, AN_FROG, AN_BIRD, AN_LION, AN_PIG, AN_HORSE, AN_CHICK, AN_OWL,
-       AN_ELEPHANT, AN_DONKEY, AN_GOAT, AN_ROOSTER, ANIMAL_COUNT };
+enum { AN_COW, AN_DUCK, AN_CAT, AN_DOG, AN_SHEEP, AN_FROG, AN_BIRD, AN_LION, AN_PIG, AN_PONY, AN_CHICK, AN_OWL,
+       AN_ELEPHANT, AN_DONKEY, AN_GOAT, AN_ROOSTER, AN_RHINO, AN_HIPPO, ANIMAL_COUNT };
+enum { DINO_SPINO, DINO_TREX, DINO_ALLO, DINO_TRIKE, DINO_COUNT };
+#define CALL_COUNT (ANIMAL_COUNT + DINO_COUNT)   /* recorded calls (SRC_ANIMAL): the animals, then the dinosaurs */
 enum { TOY_NONE, TOY_BOING, TOY_SPARKLE, TOY_SIREN, TOY_WHOOSH, TOY_PARTY, TOY_POP, TOY_HONK, TOY_ZAP,
        TOY_SLIDE_UP, TOY_SLIDE_DOWN, TOY_DRUMROLL, TOY_TADA, TOY_YAWN, TOY_SNORE, TOY_WAKE, TOY_STAR, TOY_KINDS };
 enum { WX_SUN, WX_RAIN, WX_SNOW, WX_SUNSET, WX_NIGHT, WX_COUNT };
 
-/* Voice clip bank offsets (must match app/voice_gen.h). */
-#define VOICE_ANIMALS 0
-#define VOICE_INSTRUMENTS 16
-#define VOICE_DRUMS 28
-#define VOICE_VEHICLES 36
-#define VOICE_SONGS 45
-#define VOICE_SEA 57         /* after the songs */
-#define VOICE_SPACE 63       /* after the sea */
-#define VOICE_MONSTERS 69    /* after space; silent until sounds/voice/monsters.mp3 is added */
+/* Where each bank's spoken names start: VOICE_ANIMALS and the rest, and VOICE_COPY_ME and the other prompts. */
+#include "voice_index_gen.h"
 
 typedef struct {
     const char *name;

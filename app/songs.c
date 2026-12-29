@@ -84,17 +84,17 @@ static const uint8_t silent_notes[] = {
 
 #define SONG(name, ms, notes) {name, ms, sizeof notes / 2u, notes}
 const Song songs[SONG_COUNT] = {
-    SONG("TWINKLE TWINKLE", 135, twinkle_notes),
-    SONG("MARY'S LAMB", 125, mary_notes),
-    SONG("OLD MACDONALD", 115, macdonald_notes),
-    SONG("ROW YOUR BOAT", 105, row_notes),
-    SONG("HAPPY BIRTHDAY", 135, birthday_notes),
-    SONG("LONDON BRIDGE", 115, bridge_notes),
-    SONG("FRERE JACQUES", 125, jacques_notes),
-    SONG("ITSY BITSY SPIDER", 105, spider_notes),
-    SONG("JINGLE BELLS", 100, jingle_notes),
-    SONG("DECK THE HALLS", 110, deck_notes),
-    SONG("MERRY CHRISTMAS", 110, wish_notes),
-    SONG("SILENT NIGHT", 170, silent_notes),
+    SONG("小星星", 135, twinkle_notes),
+    SONG("玛丽有只小羊羔", 125, mary_notes),
+    SONG("王老先生有块地", 115, macdonald_notes),
+    SONG("划小船", 105, row_notes),
+    SONG("生日快乐", 135, birthday_notes),
+    SONG("伦敦桥", 115, bridge_notes),
+    SONG("两只老虎", 125, jacques_notes),
+    SONG("小蜘蛛", 105, spider_notes),
+    SONG("铃儿响叮当", 100, jingle_notes),
+    SONG("装饰大厅", 110, deck_notes),
+    SONG("圣诞快乐", 110, wish_notes),
+    SONG("平安夜", 170, silent_notes),
 };
 #undef SONG

@@ -1,21 +1,21 @@
 /* Instruments, drum kits and the song star. Local units centred on the object, about 200 wide. */
 
 static const char *const instrument_names[INST_COUNT] = {
-    "PIANO", "GUITAR", "BANJO", "VIOLIN", "XYLOPHONE", "FLUTE", "TRUMPET", "MUSIC BOX",
-    "SAXOPHONE", "BASS", "ELECTRIC GUITAR", "CLARINET",
+    "钢琴", "吉他", "班卓琴", "小提琴", "木琴", "长笛", "小号", "八音盒",
+    "萨克斯", "贝斯", "电吉他", "单簧管",
 };
 static const char *const kit_names[KIT_COUNT] = {
-    "TOY DRUMS", "BONGOS", "POTS AND PANS", "BODY BAND", "ROCK DRUMS", "MARCHING BAND", "STEEL DRUM", "LATIN DRUMS",
+    "玩具鼓", "邦戈鼓", "锅碗瓢盆", "身体乐队", "摇滚鼓", "军乐队", "钢鼓", "拉丁鼓",
 };
 static const char *const kit_words[KIT_COUNT][5] = {
-    {"BOOM!", "TAP!", "DOOM!", "POP!", "CRASH!"},
-    {"DUM!", "DOO!", "BONG!", "CLONK!", "SHAKA!"},
-    {"BONG!", "CLANG!", "CRASH!", "TING!", "TINK!"},
-    {"STOMP!", "CLAP!", "SNAP!", "POP!", "TOK!"},
-    {"BOOM!", "CRACK!", "TSS!", "DOOM!", "CRASH!"},
-    {"BOOM!", "RAT-A-TAT!", "CLICK!", "CRASH!", "TING!"},
-    {"PLINK!", "PLINK!", "PLINK!", "PLINK!", "PLINK!"},
-    {"TUM!", "SLAP!", "CLONK!", "SHAKA!", "JINGLE!"},
+    {"咚！", "嗒！", "嘭！", "啵！", "锵！"},
+    {"咚！", "嘟！", "嘣！", "梆！", "沙沙！"},
+    {"嘣！", "哐！", "锵！", "叮！", "铛！"},
+    {"跺脚！", "拍手！", "响指！", "啵！", "嗒！"},
+    {"咚！", "啪！", "嚓！", "嘭！", "锵！"},
+    {"咚！", "嗒嗒嗒！", "咔！", "锵！", "叮！"},
+    {"叮咚！", "叮咚！", "叮咚！", "叮咚！", "叮咚！"},
+    {"嗵！", "啪！", "梆！", "沙沙！", "叮铃！"},
 };
 static const uint8_t bar_colors[8] = {C_RED, C_ORANGE, C_YELLOW, C_GREEN, C_BLUE, C_PURPLE, C_PINK, C_RED};
 

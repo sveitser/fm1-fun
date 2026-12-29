@@ -1,10 +1,10 @@
 /* Vehicles: paper cut-outs about 200 wide, facing left like the animals. Wheels touch y = 50. */
 
 static const char *const vehicle_names[VEH_COUNT] = {
-    "CAR", "TRAIN", "FIRE TRUCK", "PLANE", "BOAT", "BIKE", "TRACTOR", "ROCKET", "POLICE CAR",
+    "小汽车", "火车", "消防车", "飞机", "小船", "自行车", "拖拉机", "火箭", "警车",
 };
 static const char *const vehicle_words[VEH_COUNT] = {
-    "BEEP BEEP!", "CHOO CHOO!", "WEE-OO!", "ZOOM!", "TOOT TOOT!", "RING RING!", "PUTT PUTT!", "BLAST OFF!", "WOO WOO!",
+    "滴滴！", "呜呜！", "呜哇！", "嗖！", "嘟嘟！", "叮铃铃！", "突突突！", "发射！", "呜啦！",
 };
 
 static void wheel(const Xf *t, float x, float y, float r, float spin)

@@ -4,7 +4,9 @@
 
 #define SCREEN_W 240
 #define SCREEN_H 240
-#define MAX_POINTS 48
+#define MAX_POINTS 64
+
+#include "zh_font_gen.h"
 
 enum {
     C_BG, C_BGN, C_GR, C_GRN, C_LIGHT, C_DARK, C_PINK, C_ORANGE, C_YELLOW, C_BLUE, C_RED, C_SH, C_SHN,
@@ -261,16 +263,80 @@ static void star_shape(const Xf *t, float cx, float cy, float r1, float r2, unsi
     cut(t, pts, points * 2u, color, shadow);
 }
 
+/* Text in Chinese: characters from zh_font_gen.h, cut to the size beside each Barlow face; ASCII stays Barlow's. */
+static unsigned zh_size(const felucca_font_t *f) { return f == &FONT_L ? 2u : f == &FONT_M ? 1u : 0u; }
+
+/* the next character of s (UTF-8, up to three bytes) */
+static uint32_t zh_next(const char **s)
+{
+    const uint8_t *p = (const uint8_t *)*s;
+    if (p[0] < 0x80u || !p[1]) { *s += 1; return p[0]; }
+    if (p[0] < 0xE0u || !p[2]) { *s += 2; return (p[0] & 31u) << 6 | (p[1] & 63u); }
+    *s += 3;
+    return (p[0] & 15u) << 12 | (p[1] & 63u) << 6 | (p[2] & 63u);
+}
+
+static const ZhGlyph *zh_glyph(unsigned size, uint32_t code)
+{
+    unsigned lo = 0, hi = ZH_CHARS;
+    while (lo < hi) {
+        unsigned mid = (lo + hi) / 2u;
+        if (zh_codes[mid] < code) lo = mid + 1u; else hi = mid;
+    }
+    return lo < ZH_CHARS && zh_codes[lo] == code ? &zh_glyphs[size * ZH_CHARS + lo] : NULL;
+}
+
+static int zh_w(const felucca_font_t *f, const char *s)
+{
+    int w = 0;
+    while (*s) {
+        uint32_t code = zh_next(&s);
+        char one[2] = {(char)code, 0};
+        const ZhGlyph *g = code < 0x80u ? NULL : zh_glyph(zh_size(f), code);
+        w += code < 0x80u ? text_w(f, one) : g ? g->step : 0;
+    }
+    return w;
+}
+
+static void zh_text(int x, int y, const felucca_font_t *f, const char *s, uint16_t rgb)
+{
+    unsigned size = zh_size(f);
+    int top = y + ((int)f->h - (int)zh_cell[size]) / 2, r = rgb >> 11, gr = rgb >> 5 & 63, b = rgb & 31;
+    while (*s) {
+        uint32_t code = zh_next(&s);
+        if (code < 0x80u) {
+            char one[2] = {(char)code, 0};
+            x = cv_text(x, y, f, one, rgb);
+            continue;
+        }
+        const ZhGlyph *g = zh_glyph(size, code);
+        if (!g)
+            continue;
+        const uint8_t *bits = zh_bits + g->at;
+        for (int j = 0, i = 0; j < g->h; ++j)
+            for (int k = 0; k < g->w; ++k, ++i) {
+                int a = bits[i >> 2] >> ((i & 3) * 2) & 3, px = x + g->x + k, py = top + g->y + j;
+                if (!a || px < 0 || px >= SCREEN_W || py < 0 || py >= SCREEN_H)
+                    continue;
+                uint16_t *to = &cv_px[py * SCREEN_W + px];
+                int bg = swap16(*to), nr = (r * a + (bg >> 11) * (3 - a)) / 3,
+                    ng = (gr * a + (bg >> 5 & 63) * (3 - a)) / 3, nb = (b * a + (bg & 31) * (3 - a)) / 3;
+                *to = swap16((uint16_t)(nr << 11 | ng << 5 | nb));
+            }
+        x += g->step;
+    }
+}
+
 static void text_center(int cx, int cy, const felucca_font_t *font, const char *s, int color)
 {
-    cv_text(cx - text_w(font, s) / 2, cy - font->h / 2, font, s, paper_rgb[color]);
+    zh_text(cx - zh_w(font, s) / 2, cy - font->h / 2, font, s, paper_rgb[color]);
 }
 
 /* A speech bubble or banner: a cut-paper card with a word on it. */
 static void word_card(float cx, float cy, float scale, const char *word, int paper, int inkc)
 {
-    const felucca_font_t *font = text_w(&FONT_L, word) < 170 ? &FONT_L : &FONT_M;
-    float w = (float)text_w(font, word) + 26.0f, h = (float)font->h + 12.0f;
+    const felucca_font_t *font = zh_w(&FONT_L, word) < 170 ? &FONT_L : &FONT_M;
+    float w = (float)zh_w(font, word) + 26.0f, h = (float)font->h + 14.0f;
     Xf t = xf(cx, cy, scale, scale, 0);
     rounded(&t, -w * .5f, -h * .5f, w, h, h * .5f, paper, 1);
     if (scale > .55f)

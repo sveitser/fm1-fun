@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serve one Playroom web build from memory on the loopback interface."""
+"""Serve one web build from memory on the loopback interface."""
 
 import argparse
 import mimetypes
@@ -11,43 +11,61 @@ from urllib.parse import unquote, urlsplit
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 INSTALL_DIR = PROJECT_DIR / "app" / "web" / "install"
-INSTALL_LINK = b'<nav aria-label="Firmware"><a href="/install/">Install on FM-1</a></nav>'
 UPDATER_FILES = ("fm1ota.js", "fm1pkg.js", "fm1ports.js")
+PAGE = "text/html; charset=utf-8"
+SCRIPT = "text/javascript; charset=utf-8"
+
+# fm1-base's simulator page, with this firmware's name and what to try in place of the English screen reader
+GUIDE = """<section class="help" aria-label="What to try">
+  <div><h2>Play</h2><p>Press the keys: the creature on the screen sings the note, bashed or tapped. PLAY sings a whole song; the keys light up as it goes.</p></div>
+  <div><h2>Choose</h2><p>PRESETS turns through eight boxes: animals, dinosaurs, vehicles, instruments, drums, sea, space, monsters. ALGORITHM turns through the creatures in a box, and a voice says each name in Mandarin. SELECT picks the song.</p></div>
+  <div><h2>Discover</h2><p>The four small knobs: weather, friends who sing along, silliness, echo. Every other button is a toy sound. Hold REC for a copy-me game; hold SEQ to hear your own tune again.</p></div>
+</section>
+"""
+EDITS = (
+    ("<title>wanjufang in the browser</title>",
+     '<title>玩具房 Toy Room simulator</title>\n<meta name="claude:search" content="A playable FM-1 pocket synthesiser running the '
+     "Wanjufang (Toy Room) firmware: click its keys, knobs and buttons to make paper cut-out animals and dinosaurs sing and to hear "
+     'their names in Mandarin Chinese. A browser simulator of the real firmware, drawn as the device\'s front panel.">'),
+    ("<h1>wanjufang</h1>", "<h1>玩具房 Toy Room</h1>\n  <p>The same code the FM-1 runs</p>"),
+    ("wanjufang uses", "The toy uses"),
+    ("../fonts/fonts.css", "fonts/fonts.css"),
+    ("</style>", "#speak { display: none; }\n</style>"),
+    ("</main>", GUIDE + "</main>"),
+)
+
+
+def simulator_page(page):
+    for old, new in EDITS:
+        if old not in page:
+            raise ValueError(f"fm1-base's simulator page has changed: no {old!r}")
+        page = page.replace(old, new, 1)
+    return page
 
 
 def load_assets(build):
-    for name in ("emu/index.html", "emu/app.wasm", "emu/worklet.js"):
-        if not (build / name).is_file():
-            raise FileNotFoundError(f"Missing {build / name}. Run ./build.sh --web first.")
+    """the site: the simulator at /, the installer at /install/ and the firmware it installs"""
+    emu = build / "emu"
+    for name in ("index.html", "app.wasm", "worklet.js"):
+        if not (emu / name).is_file():
+            raise FileNotFoundError(f"Missing {emu / name}. Run ./build.sh --web first.")
+    assets = {"/index.html": (PAGE, simulator_page((emu / "index.html").read_text()).encode()),
+              "/app.wasm": ("application/wasm", (emu / "app.wasm").read_bytes())}
+    for path in sorted(emu.glob("*.js")):
+        assets[f"/{path.name}"] = (SCRIPT, path.read_bytes())
+    for path in sorted((build / "fonts").rglob("*")):
+        if path.is_file():
+            kind = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+            assets["/" + path.relative_to(build).as_posix()] = (kind, path.read_bytes())
 
-    assets = {}
-    for folder in ("emu", "fonts", "words"):
-        for path in (build / folder).rglob("*"):
-            if path.is_file() and path.relative_to(build).parts[:2] not in (("emu", "o2"), ("emu", "web")):
-                name = "/" + path.relative_to(build).as_posix()
-                content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-                if path.suffix == ".wasm":
-                    content_type = "application/wasm"
-                assets[name] = (content_type, path.read_bytes())
-    media_type, page = assets["/emu/index.html"]
-    page = page.replace(b"</header>", INSTALL_LINK + b"</header>", 1)
-    assets["/emu/"] = assets["/emu/index.html"] = (media_type, page)
-
-    assets["/install/"] = ("text/html; charset=utf-8", (INSTALL_DIR / "index.html").read_bytes())
-    assets["/install/installer.js"] = ("text/javascript; charset=utf-8", (INSTALL_DIR / "installer.js").read_bytes())
-    platform = Path(os.environ.get("FM1_BASE_DIR", PROJECT_DIR / ".deps" / "fm1-base"))
-    if not platform.is_absolute():
-        platform = PROJECT_DIR / platform
+    assets["/install/index.html"] = (PAGE, (INSTALL_DIR / "index.html").read_bytes())
+    assets["/install/installer.js"] = (SCRIPT, (INSTALL_DIR / "installer.js").read_bytes())
+    platform = PROJECT_DIR / os.environ.get("FM1_BASE_DIR", ".deps/fm1-base")
     for name in UPDATER_FILES:
-        source = platform / "web" / name
-        if source.is_file():
-            assets[f"/install/{name}"] = ("text/javascript; charset=utf-8", source.read_bytes())
-    package = build / "playroom.fwsc"
-    if not package.is_file():   # no device toolchain here (macOS needs Docker): use the cloud-built package from the repo
-        package = PROJECT_DIR / "site" / "firmware" / "playroom.fwsc"
+        assets[f"/install/{name}"] = (SCRIPT, (platform / "web" / name).read_bytes())
+    package = build / "wanjufang.fwsc"
     if package.is_file():
-        print(f"firmware {package.relative_to(PROJECT_DIR)}")
-        assets["/firmware/playroom.fwsc"] = ("application/octet-stream", package.read_bytes())
+        assets["/firmware/wanjufang.fwsc"] = ("application/octet-stream", package.read_bytes())
     return assets
 
 
@@ -61,13 +79,13 @@ def serve(assets, port):
 
         def serve_asset(self, send_body):
             path = unquote(urlsplit(self.path).path)
-            if path in ("/", "/emu", "/install"):
+            if path == "/install":
                 self.send_response(HTTPStatus.TEMPORARY_REDIRECT)
-                self.send_header("Location", "/install/" if path == "/install" else "/emu/")
+                self.send_header("Location", "/install/")
                 self.end_headers()
                 return
 
-            entry = assets.get(path)
+            entry = assets.get(path + "index.html" if path.endswith("/") else path)
             if entry is None:
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
@@ -82,7 +100,7 @@ def serve(assets, port):
                 self.wfile.write(body)
 
     with ThreadingHTTPServer(("127.0.0.1", port), PreviewHandler) as server:
-        print(f"Playroom is ready at http://127.0.0.1:{server.server_port}/emu/", flush=True)
+        print(f"Wanjufang is ready at http://127.0.0.1:{server.server_port}/", flush=True)
         server.serve_forever()
 
 

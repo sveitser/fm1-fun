@@ -1,10 +1,10 @@
 /* Outer space: paper cut-outs about 200 wide, facing left like the animals, centred on (0, 0). */
 
 static const char *const space_names[SPACE_COUNT] = {
-    "ALIEN", "ROBOT", "UFO", "ASTRONAUT", "PLANET", "SHOOTING STAR",
+    "外星人", "机器人", "飞碟", "宇航员", "星球", "流星",
 };
 static const char *const space_words[SPACE_COUNT] = {
-    "BLEEP BLOOP!", "BEEP BOOP!", "WEE-OO!", "HELLO EARTH!", "HMMMM!", "ZOOOM!",
+    "哔噗！", "滴嘟！", "呜咿！", "地球你好！", "嗡！", "嗖！",
 };
 
 static void space_face(const Xf *t, float x, float y, float r, const Pose *p)

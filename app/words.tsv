@@ -1,6 +1,4 @@
 # SPDX-License-Identifier: MPL-2.0
-# Use the platform's published default dictionary for this development build.
+# The USB screen reader only knows English, so this Chinese firmware speaks for itself and sends it nothing.
 # url: https://charlesvestal.github.io/fm1-base/words/
-PLAYROOM	playroom
-MACDONALD	mac donald
-FRERE JACQUES	frair jahk
+WANJUFANG	wan joo fahng

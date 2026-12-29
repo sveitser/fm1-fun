@@ -1,4 +1,4 @@
-/* Playroom: a toy firmware for the M-VAVE FM-1.
+/* Wanjufang (玩具房), a Mandarin fork of Playroom: a toy firmware for the M-VAVE FM-1.
    PRESET picks a bank of sounds (Animals, Instruments, Drums, Vehicles, Under the sea, Outer space, Monsters), ALGORITHM picks who plays,
    SELECT picks a song, PLAY plays it in that sound, REC plays along with it (the next key lights up).
    K1-K4 are Weather, Friends, Silly and Echo.
@@ -7,9 +7,9 @@
 #include "fastmath.h"
 #include "sound.h"
 
-enum { BANK_ANIMALS, BANK_INSTRUMENTS, BANK_DRUMS, BANK_VEHICLES, BANK_SEA, BANK_SPACE, BANK_MONSTERS, BANK_COUNT };
-static const char *const bank_names[BANK_COUNT] = {"ANIMALS", "INSTRUMENTS", "DRUMS", "VEHICLES", "UNDER THE SEA", "OUTER SPACE", "MONSTERS"};
-static const uint8_t bank_sizes[BANK_COUNT] = {ANIMAL_COUNT, INST_COUNT, KIT_COUNT, VEH_COUNT, SEA_COUNT, SPACE_COUNT, MON_COUNT};
+enum { BANK_ANIMALS, BANK_DINOS, BANK_VEHICLES, BANK_INSTRUMENTS, BANK_DRUMS, BANK_SEA, BANK_SPACE, BANK_MONSTERS, BANK_COUNT };
+static const char *const bank_names[BANK_COUNT] = {"动物", "恐龙", "交通工具", "乐器", "打鼓", "海底世界", "太空", "怪兽"};
+static const uint8_t bank_sizes[BANK_COUNT] = {ANIMAL_COUNT, DINO_COUNT, VEH_COUNT, INST_COUNT, KIT_COUNT, SEA_COUNT, SPACE_COUNT, MON_COUNT};
 
 #define NAP_MS 60000u
 #define DEEP_NAP_MS 120000u          /* two minutes into a nap: lowest backlight, every light off */
@@ -22,8 +22,8 @@ static int show_load;            /* the engine's load on screen (both OCT button
 static unsigned teach_pos;
 static int teach_on;                    /* REC: play along with the song SELECT shows */
 static int octave, chord_mode;          /* chord_mode: ARP makes every key play a chord */                     /* OCT- and OCT+: -2 .. +2 octaves for the panel keys */
+static const char *const octave_names[5] = {"很低", "低音", "中音", "高音", "很高"};
 static uint32_t select_at;             /* last SELECT turn: PLAY blinks to say "press me" */
-static const char *const octave_names[5] = {"LOW LOW", "LOW", "MIDDLE", "HIGH", "HIGH HIGH"};
 static uint32_t panel_buttons, panel_keys;
 static uint32_t last_input, wake_at, party_at, nap_at;
 static uint32_t mash_times[MASH_COUNT];
@@ -40,13 +40,35 @@ static struct { uint32_t at; uint8_t key; } ripples[RIPPLES];
 static unsigned ripple_cursor;
 static uint32_t previous_lights = UINT32_MAX, previous_keys = UINT32_MAX, previous_mid = UINT32_MAX, previous_dim = UINT32_MAX;
 
+/* The order ALGORITHM turns through: the favourites first. A bank without one goes in its own order. */
+static const uint8_t animal_order[ANIMAL_COUNT] = {
+    AN_PONY, AN_RHINO, AN_LION, AN_HIPPO, AN_ELEPHANT, AN_DOG, AN_CAT, AN_DUCK, AN_COW, AN_FROG, AN_PIG, AN_SHEEP,
+    AN_CHICK, AN_ROOSTER, AN_BIRD, AN_OWL, AN_DONKEY, AN_GOAT,
+};
+static const uint8_t vehicle_order[VEH_COUNT] = {
+    VEH_PLANE, VEH_TRAIN, VEH_CAR, VEH_FIRE, VEH_POLICE, VEH_ROCKET, VEH_TRACTOR, VEH_BOAT, VEH_BIKE,
+};
+static const uint8_t *const bank_order[BANK_COUNT] = {[BANK_ANIMALS] = animal_order, [BANK_VEHICLES] = vehicle_order};
+
 static int wrap(int value, int step, int count) { return ((value + step) % count + count) % count; }
+
+/* where the bank's item stands in its order */
+static int item_place(void)
+{
+    int place = 0;
+    if (!bank_order[bank])
+        return items[bank];
+    while (bank_order[bank][place] != items[bank])
+        ++place;
+    return place;
+}
 
 static void current_source(int *kind, int *idx)
 {
     int item = items[bank];
     switch (bank) {
     case BANK_ANIMALS: *kind = SRC_ANIMAL; *idx = item; break;
+    case BANK_DINOS: *kind = SRC_ANIMAL; *idx = ANIMAL_COUNT + item; break;   /* a dinosaur's roar is one more animal call */
     case BANK_INSTRUMENTS: *kind = SRC_INST; *idx = item; break;
     case BANK_DRUMS: *kind = SRC_DRUM; *idx = item; break;
     case BANK_SEA: *kind = SRC_SEA; *idx = item; break;
@@ -56,9 +78,9 @@ static void current_source(int *kind, int *idx)
     }
 }
 
-void app_say(const char *a, const char *b);
 static void toy_visual(int kind, uint32_t now);
 static void start_party(uint32_t now);
+static void say_name(int clip);
 
 #include "display.c"
 
@@ -66,7 +88,7 @@ static const char *item_name(void)
 {
     int kind, idx;
     current_source(&kind, &idx);
-    return kind == SRC_ANIMAL ? animal_names[idx] : kind == SRC_INST ? instrument_names[idx] :
+    return bank == BANK_DINOS ? dino_names[items[bank]] : kind == SRC_ANIMAL ? animal_names[idx] : kind == SRC_INST ? instrument_names[idx] :
            kind == SRC_VEHICLE ? vehicle_names[idx] : kind == SRC_SEA ? sea_names[idx] :
            kind == SRC_SPACE ? space_names[idx] :
            kind == SRC_MONSTER ? monster_names[idx] : kit_names[idx];
@@ -76,7 +98,8 @@ static const char *item_name(void)
 void app_init(void)
 {
     bank = BANK_ANIMALS;
-    memset(items, 0, sizeof items);
+    for (unsigned i = 0; i < BANK_COUNT; ++i)
+        items[i] = bank_order[i] ? bank_order[i][0] : 0;
     song = 0;
     teach_pos = 0;
     teach_on = 0;
@@ -101,11 +124,6 @@ void app_init(void)
     cc_lit = 0;
     sound_reset();
     plat_cpu2_set(1);
-}
-
-void app_say(const char *a, const char *b)
-{
-    ann_say(a, b, 0);
 }
 
 static void toy_visual(int kind, uint32_t now)
@@ -183,7 +201,7 @@ static void say_name(int clip)
 
 static int item_clip(void)
 {
-    static const uint8_t first[BANK_COUNT] = {VOICE_ANIMALS, VOICE_INSTRUMENTS, VOICE_DRUMS, VOICE_VEHICLES, VOICE_SEA, VOICE_SPACE, VOICE_MONSTERS};
+    static const uint8_t first[BANK_COUNT] = {VOICE_ANIMALS, VOICE_DINOS, VOICE_VEHICLES, VOICE_INSTRUMENTS, VOICE_DRUMS, VOICE_SEA, VOICE_SPACE, VOICE_MONSTERS};
     return first[bank] + items[bank];
 }
 
@@ -269,7 +287,6 @@ static void shift_octave(int step, uint32_t now)
     wake_up(now);
     octave = clamp(octave + step, -2, 2);
     show_card(octave_names[octave + 2], CARD_ITEM, now);
-    app_say(octave_names[octave + 2], NULL);
     preview_item();
 }
 
@@ -288,7 +305,6 @@ static void toggle_song(uint32_t now)
     plat_unlock(lock);
     if (playing) {
         teach_pos = 0;
-        app_say(songs[song].name, NULL);
     }
     frame_pending = 1;
 }
@@ -414,15 +430,14 @@ static void toggle_play_along(uint32_t now)
 {
     if (cc_state != CC_OFF) {
         copycat_stop();
-        show_card("BYE BYE!", CARD_ITEM, now);
+        show_card("再见！", CARD_ITEM, now);
         return;
     }
     teach_on = !teach_on;
     teach_pos = 0;
     select_at = 0;
     song_card_at = 0;
-    show_card(teach_on ? "PLAY ALONG" : "PLAY ALONG OFF", CARD_ITEM, now);
-    app_say(teach_on ? "PLAY ALONG" : "PLAY ALONG OFF", songs[song].name);
+    show_card(teach_on ? "跟我弹！" : "随便弹！", CARD_ITEM, now);
     frame_pending = 1;
 }
 
@@ -445,9 +460,8 @@ static void play_my_tune(uint32_t now)
     int playing = tune_start(kind, idx);
     plat_unlock(lock);
     select_at = song_card_at = 0;
-    const char *words = playing ? "MY TUNE!" : "PLAY A TUNE!";
+    const char *words = playing ? "我的曲子！" : "弹一首吧！";
     show_card(words, CARD_ITEM, now);
-    app_say(words, NULL);
 }
 
 static void panel_input(void)
@@ -476,16 +490,15 @@ static void panel_input(void)
         follow_sound();
         song_card_at = 0;
         show_card(bank_names[bank], CARD_BANK, now);
-        app_say(bank_names[bank], item_name());
         say_name(item_clip());
         character_changed(now);
     }
     if (algo) {
-        items[bank] = (uint8_t)wrap(items[bank], algo, bank_sizes[bank]);
+        int place = wrap(item_place(), algo, bank_sizes[bank]);
+        items[bank] = bank_order[bank] ? bank_order[bank][place] : (uint8_t)place;
         follow_sound();
         song_card_at = 0;
         show_card(item_name(), CARD_ITEM, now);
-        app_say(item_name(), NULL);
         say_name(item_clip());
         character_changed(now);
         preview_item();
@@ -496,7 +509,6 @@ static void panel_input(void)
         song_card_at = select_at;     /* the song card stays while you turn, then hides itself */
         teach_pos = 0;
         frame_pending = 1;
-        app_say(songs[song].name, NULL);
         say_name(VOICE_SONGS + song);
         uint32_t lock = plat_lock();
         int playing = song_playing;
@@ -509,22 +521,22 @@ static void panel_input(void)
     /* K1 weather, K2 friends, K3 silly, K4 echo (Brian's order) */
     if (knob[0]) {
         /* five weathers, one per click: no in-between stops */
-        static const char *const weather_names[5] = {"SUNNY", "RAINY", "SNOWY", "SUNSET", "NIGHT"};
+        static const char *const weather_names[5] = {"晴天", "下雨", "下雪", "日落", "夜晚"};
         int zone = clamp(((int)knob_night - 10 + 10) / 20 + (knob[0] > 0 ? 1 : -1), 0, 4);
         knob_night = (uint8_t)(10 + zone * 20);
-        static const char *const space_weather[5] = {"SUNNY", "METEORS", "STARDUST", "SUNSET", "NIGHT"};
-        static const char *const sea_weather[5] = {"SUNBEAMS", "BUBBLES", "SPARKLES", "SUNSET", "DEEP SEA"};
+        static const char *const space_weather[5] = {"晴天", "流星雨", "星尘", "日落", "夜晚"};
+        static const char *const sea_weather[5] = {"阳光", "泡泡", "闪闪", "日落", "深海"};
         show_meter(bank == BANK_SPACE ? space_weather[zone] : bank == BANK_SEA ? sea_weather[zone] : weather_names[zone], knob_night, now);
     }
     if (knob[1]) {
         /* friends, one per click, up to four */
-        static const char *const friend_names[5] = {"NO FRIENDS", "1 FRIEND", "2 FRIENDS", "3 FRIENDS", "4 FRIENDS"};
+        static const char *const friend_names[5] = {"没朋友", "1个朋友", "2个朋友", "3个朋友", "4个朋友"};
         knob_friends = (uint8_t)clamp((int)knob_friends + (knob[1] > 0 ? 1 : -1), 0, 4);
         show_meter(friend_names[knob_friends], knob_friends * 25u, now);
         frame_pending = 1;
     }
-    if (knob[2]) turn_knob(&knob_silly, knob[2], "SILLY", now);
-    if (knob[3]) turn_knob(&knob_echo, knob[3], "ECHO", now);
+    if (knob[2]) turn_knob(&knob_silly, knob[2], "搞怪", now);
+    if (knob[3]) turn_knob(&knob_echo, knob[3], "回声", now);
 
     for (unsigned i = 0; i < NB; ++i) {
         if (!(pressed & (1u << i)))
@@ -551,8 +563,7 @@ static void panel_input(void)
         } else if (i == B_ARP) {
             wake_up(now);
             chord_mode = !chord_mode;
-            show_card(chord_mode ? "CHORDS ON" : "CHORDS OFF", CARD_ITEM, now);
-            app_say(chord_mode ? "CHORDS ON" : "CHORDS OFF", NULL);
+            show_card(chord_mode ? "和弦" : "单音", CARD_ITEM, now);
             frame_pending = 1;
         } else {
             press_toy(i, now);
@@ -657,7 +668,6 @@ void app_ui_init(void)
     last_input = plat_ms();
     display_reset();
     show_card(bank_names[bank], CARD_BANK, plat_ms());
-    app_say("PLAYROOM", bank_names[bank]);
 }
 
 void app_frame(void)
@@ -672,7 +682,7 @@ int app_expect(const char *what, int *got)
     uint32_t now = plat_ms();
     if (!strcmp(what, "canvas_cuts")) *got = (int)cv_cuts;
     else if (!strcmp(what, "bank")) *got = bank;
-    else if (!strcmp(what, "item")) *got = items[bank];
+    else if (!strcmp(what, "item")) *got = item_place();
     else if (!strcmp(what, "song")) *got = song;
     else if (!strcmp(what, "playing")) *got = song_playing;
     else if (!strcmp(what, "playing_song")) *got = (int)song_index;

@@ -368,7 +368,7 @@ static float note_pan;      /* stereo pan for the next sound_note_on (-1..+1) */
 
 /* Level trims, measured: each sound's loudest single note at full velocity, brought to the same peak
    (about 0.30 of full scale at the voice mix), so chords, friends and songs stack with headroom. */
-static const float trim_animal[ANIMAL_COUNT] = {0.70f, 0.70f, 0.68f, 0.68f, 0.68f, 0.70f, 0.70f, 0.70f, 0.70f, 0.70f, 0.71f, 0.68f, 0.68f, 0.68f, 0.70f, 0.68f};
+static const float trim_animal[CALL_COUNT] = {0.70f, 0.70f, 0.68f, 0.68f, 0.68f, 0.70f, 0.70f, 0.70f, 0.70f, 0.70f, 0.71f, 0.68f, 0.68f, 0.68f, 0.70f, 0.68f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f};
 static const float trim_inst[INST_COUNT] = {0.94f, 1.30f, 0.23f, 1.15f, 0.71f, 0.97f, 1.30f, 0.83f, 0.83f, 0.83f, 1.30f, 1.30f};
 static const float trim_kit[KIT_COUNT] = {0.78f, 0.82f, 1.17f, 0.87f, 0.66f, 0.72f, 0.91f, 0.70f};
 static const float trim_vehicle[VEH_COUNT] = {0.86f, 0.70f, 1.30f, 0.70f, 0.59f, 0.97f, 0.68f, 0.86f, 2.40f};

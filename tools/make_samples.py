@@ -9,7 +9,8 @@ import sys
 from pathlib import Path
 
 ORDER = ["cow", "duck", "cat", "dog", "sheep", "frog", "bird", "lion",
-         "pig", "horse", "chick", "owl", "elephant", "donkey", "goat", "rooster"]
+         "pig", "pony", "chick", "owl", "elephant", "donkey", "goat", "rooster", "rhino", "hippo",
+         "spino", "trex", "allo", "trike"]        # AN_* in app/sound.h, then DINO_*
 
 
 RATE = 11025

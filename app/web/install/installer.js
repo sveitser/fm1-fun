@@ -1,7 +1,7 @@
 const byId = (id) => document.getElementById(id);
 const connect = byId("connect"), port = byId("port"), install = byId("install");
 const status = byId("status"), error = byId("error"), progress = byId("progress");
-const firmwareUrl = "/firmware/playroom.fwsc";
+const firmwareUrl = "../firmware/wanjufang.fwsc";
 let access, firmware, Updater, pairs, selected;
 let working = false, writing = false;
 
@@ -102,7 +102,7 @@ function showStep(step, detail, bytes, percent) {
   if (step === "loader") say("Waiting for the FM-1 update loader…");
   if (step === "write") {
     if (percent != null) progress.value = Math.min(99, percent);
-    say(percent == null ? "Writing Playroom…" : `Writing Playroom… ${Math.floor(progress.value)}%`);
+    say(percent == null ? "Writing Wanjufang…" : `Writing Wanjufang… ${Math.floor(progress.value)}%`);
   }
   if (step === "reboot") say("Waiting for the FM-1 to restart…");
 }
@@ -139,15 +139,15 @@ install.addEventListener("click", async () => {
   say("Checking the selected FM-1 before writing…");
   try {
     if (navigator.locks) {
-      await navigator.locks.request("playroom-fm1-install", { ifAvailable: true }, async (lock) => {
-        if (!lock) throw new Error("Another Playroom tab is already installing firmware.");
+      await navigator.locks.request("wanjufang-fm1-install", { ifAvailable: true }, async (lock) => {
+        if (!lock) throw new Error("Another Wanjufang tab is already installing firmware.");
         await flash(selected);
       });
     } else {
       await flash(selected);
     }
     progress.value = 100;
-    say(`Playroom is installed. The FM-1 restarted as ${firmware.product}.`);
+    say(`Wanjufang is installed. The FM-1 restarted as ${firmware.product}.`);
   } catch (e) {
     progress.hidden = true;
     fail(e.message);
@@ -166,15 +166,15 @@ window.addEventListener("beforeunload", (event) => {
 async function prepare() {
   try {
     const response = await fetch(firmwareUrl);
-    if (!response.ok) throw new Error("No Playroom firmware package found. Build app/build/playroom.fwsc and restart the preview.");
+    if (!response.ok) throw new Error("No Wanjufang firmware package found. Build app/build/wanjufang.fwsc and restart the preview.");
     const raw = new Uint8Array(await response.arrayBuffer());
     const modules = await Promise.all([import("./fm1pkg.js"), import("./fm1ota.js"), import("./fm1ports.js")])
       .catch(() => { throw new Error("The installer needs the fm1-base checkout. Run ./build.sh --web and restart the preview."); });
     const [{ productOf, logicalImage, checkUfw }, ota, ports] = modules;
     const product = productOf(raw), image = logicalImage(raw);
     checkUfw(image);
-    if (!/^FM-1_7215\d{2,6}$/.test(product) || !ota.hasLoader(image)) {
-      throw new Error("This package is missing the Playroom identity or its FM-1 update loader.");
+    if (!/^FM-1_7831\d{2,6}$/.test(product) || !ota.hasLoader(image)) {
+      throw new Error("This package is missing the Wanjufang identity or its FM-1 update loader.");
     }
     firmware = { product, image };
     Updater = ota.Updater;
