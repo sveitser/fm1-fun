@@ -43,8 +43,14 @@ You need a computer with Chrome or Edge, Python 3 for the little local web serve
 2. In that folder run `python3 -m http.server 8820`, then open <http://localhost:8820/install/> in Chrome or Edge.
 3. Charge the FM-1, switch it on and connect it. Press Connect, allow MIDI, and press Install. **Do not unplug it while it writes.** It restarts by itself.
 
-The `wanjufang` download is the firmware file alone (`wanjufang.fwsc`), for M-VAVE's M-UPGRADE program or
-fm1-base's `fm1_install.py`.
+The `wanjufang` download is the firmware file alone (`wanjufang.fwsc`), for fm1-base's `fm1_install.py`. M-VAVE's
+M-UPGRADE program does not take it: version 3.11 wants a three-digit version number, and says "Invalid OTA firmware".
+
+**"No USB MIDI device found"** means the computer does not see the FM-1 at all, before any firmware is involved:
+
+- Quit M-UPGRADE and any music program, then switch the FM-1 off and on.
+- Use a cable that carries data (many only charge), straight into the computer, not through a hub.
+- On a Mac, allow the accessory if macOS asks. Audio MIDI Setup → Window → Show MIDI Studio should show the FM-1. If it does not, restart the Mac.
 
 **To go back**, use "Back to official V15" on the [Firmware Hub](https://thefirmwarehub.com). If the FM-1 does not
 start, hold OCT− while switching it on, then install again. The hub's [rescue guide](https://thefirmwarehub.com/kb/#the-usb-rescue)
