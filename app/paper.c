@@ -10,7 +10,7 @@
 
 enum {
     C_BG, C_BGN, C_GR, C_GRN, C_LIGHT, C_DARK, C_PINK, C_ORANGE, C_YELLOW, C_BLUE, C_RED, C_SH, C_SHN,
-    C_BROWN, C_TAN, C_GREY, C_DGREY, C_PIGPINK, C_GOLD, C_GREEN, C_DGREEN, C_CREAM, C_PURPLE, C_SKY2, C_WOOD,
+    C_BROWN, C_TAN, C_GREY, C_DGREY, C_PIGPINK, C_GOLD, C_GREEN, C_DGREEN, C_CREAM, C_PURPLE, C_SKY2, C_WOOD, C_ROSE,
     C_SEA, C_SEAL,   /* Under the sea: the water and its lighter shafts, both follow the weather */
     C_COUNT
 };
@@ -24,6 +24,7 @@ static const uint16_t paper_rgb[C_COUNT] = {
     [C_DGREY] = RGB(100, 98, 112), [C_PIGPINK] = RGB(244, 170, 178), [C_GOLD] = RGB(228, 166, 52),
     [C_GREEN] = RGB(98, 176, 90), [C_DGREEN] = RGB(58, 120, 62), [C_CREAM] = RGB(242, 227, 198),
     [C_PURPLE] = RGB(138, 108, 200), [C_SKY2] = RGB(250, 228, 190), [C_WOOD] = RGB(196, 132, 80),
+    [C_ROSE] = RGB(240, 100, 150),
 };
 
 typedef struct { float x, y, sx, sy, c, s, rot; } Xf;

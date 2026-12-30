@@ -256,18 +256,19 @@ static void draw_hunter(const Xf *t, int who, const Pose *p)
     side_eye(&h, -16, -20 * deep, 4.8f, p);
 }
 
+/* pink and purple, like the FM-1 it was asked for on */
 static void draw_trike(const Xf *t, const Pose *p)
 {
     float wag = fm_sin_turns(p->t * .35f) * 5.0f;
-    BLOB(t, C_GOLD, 1, 50, -72, 76, -52, 104, -34 - wag, 76, -34, 50, -34);                             /* tail */
-    side_leg(t, -14, -36, 22, C_BROWN, C_CREAM);
-    side_leg(t, 40, -36, 22, C_BROWN, C_CREAM);
-    BLOB(t, C_GOLD, 1, -40, -78, -8, -92, 28, -94, 58, -78, 68, -52, 50, -28, 14, -20, -24, -22, -44, -44);
+    BLOB(t, C_ROSE, 1, 50, -72, 76, -52, 104, -34 - wag, 76, -34, 50, -34);                             /* tail */
+    side_leg(t, -14, -36, 22, C_PURPLE, C_CREAM);
+    side_leg(t, 40, -36, 22, C_PURPLE, C_CREAM);
+    BLOB(t, C_ROSE, 1, -40, -78, -8, -92, 28, -94, 58, -78, 68, -52, 50, -28, 14, -20, -24, -22, -44, -44);
     BLOB(t, C_CREAM, 0, -26, -30, 8, -34, 42, -34, 24, -23, -6, -20);
     for (int i = 0; i < 4; ++i)
-        circle(t, -2.0f + 16.0f * (float)i, -80.0f + (float)((i & 1) * 9), 5.0f - .6f * (float)i, C_ORANGE, 0);
-    side_leg(t, -26, -42, 24, C_GOLD, C_CREAM);
-    side_leg(t, 50, -46, 24, C_GOLD, C_CREAM);
+        circle(t, -2.0f + 16.0f * (float)i, -80.0f + (float)((i & 1) * 9), 5.0f - .6f * (float)i, C_PURPLE, 0);
+    side_leg(t, -26, -42, 24, C_ROSE, C_CREAM);
+    side_leg(t, 50, -46, 24, C_ROSE, C_CREAM);
     Xf h = xf_child(t, -44, -62, .04f * fm_sin_turns(p->t * .2f) + .16f * p->mouth);
     float frill[2 * 20];                                                                                /* the frill, with its row of points */
     for (unsigned i = 0; i < 20u; ++i) {
@@ -275,13 +276,13 @@ static void draw_trike(const Xf *t, const Pose *p)
         frill[2 * i] = 12.0f + fm_sin_turns(a + .25f) * r * .74f;
         frill[2 * i + 1] = -18.0f + fm_sin_turns(a) * r;
     }
-    poly(&h, frill, 20, C_RED, 1);
-    ellipse(&h, 11, -18, 20, 28, C_ORANGE, 0);
+    poly(&h, frill, 20, C_PURPLE, 1);
+    ellipse(&h, 11, -18, 20, 28, C_PINK, 0);
     stroke(&h, -4, -22, -26, -58, 7, C_CREAM);                                                          /* the far brow horn */
     if (p->mouth > .15f)
-        BLOB(&h, C_BROWN, 0, 0, 14, -30, 14, -42, 16 + 8 * p->mouth, -24, 24 + 8 * p->mouth, 2, 24);
-    BLOB(&h, C_GOLD, 1, 12, -20, -4, -26, -22, -18, -40, -8, -50, 4, -52, 20, -42, 14, -24, 17, 0, 18, 14, 6);
-    BLOB(&h, C_BROWN, 0, -42, -4, -51, 4, -53, 21, -42, 13, -36, 6);                                    /* the beak */
+        BLOB(&h, C_PURPLE, 0, 0, 14, -30, 14, -42, 16 + 8 * p->mouth, -24, 24 + 8 * p->mouth, 2, 24);
+    BLOB(&h, C_ROSE, 1, 12, -20, -4, -26, -22, -18, -40, -8, -50, 4, -52, 20, -42, 14, -24, 17, 0, 18, 14, 6);
+    BLOB(&h, C_PURPLE, 0, -42, -4, -51, 4, -53, 21, -42, 13, -36, 6);                                    /* the beak */
     BLOB(&h, C_LIGHT, 0, 0, -19, -16, -40, -38, -56, -26, -34, -14, -16);                               /* the near brow horn */
     TRI(&h, C_LIGHT, -44, -5, -50, -24, -32, -11);                                                      /* and the nose horn */
     side_eye(&h, -14, -5, 4.8f, p);

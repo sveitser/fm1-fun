@@ -16,7 +16,7 @@ did nearly all of the work.
 - **A calm screen.** The picture shows who is singing and holds still. Nothing on it answers a note, a song or a button; only rain and snow move.
 - **Songs go round** until PLAY stops them, with no fanfare at the end.
 - **Mandarin.** All 98 names, and the four prompts of the copy-me game, are spoken and written in Mandarin (simplified characters).
-- **Dinosaurs** (恐龙): 棘龙 Spinosaurus, 霸王龙 Tyrannosaurus, 异龙 Allosaurus, 三角龙 Triceratops, 腕龙 Brachiosaurus, 梁龙 Diplodocus,
+- **Dinosaurs** (恐龙): 棘龙 Spinosaurus, 霸王龙 Tyrannosaurus, 异龙 Allosaurus, 三角龙 Triceratops (pink, like the FM-1), 腕龙 Brachiosaurus, 梁龙 Diplodocus,
   翼龙 Pteranodon and 风神翼龙 Quetzalcoatlus, each with its own roar, in tune.
 - **New animals**: 犀牛 rhino, 河马 hippo and 长颈鹿 giraffe; the horse is a pony, 小马.
 - **Whole bodies.** Pony, rhino, lion, hippo, giraffe and the dinosaurs are drawn side-on, head to tail.
@@ -76,7 +76,7 @@ You need a computer with Chrome or Edge, and a USB cable that carries data.
 3. Press Connect, allow MIDI, and press Install. **Do not unplug it while it writes.** It restarts by itself.
 
 **Which version is on the FM-1?** For the first six seconds after it is switched on, the screen shows it at the bottom:
-`v4`. No number means version 1 or 2.
+`v5`. No number means version 1 or 2.
 
 The `wanjufang` download of a [build](https://github.com/sveitser/fm1-fun/actions/workflows/build.yml) is the firmware file alone (`wanjufang.fwsc`), for fm1-base's `fm1_install.py`. M-VAVE's
 M-UPGRADE program does not take it: version 3.11 wants a three-digit version number, and says "Invalid OTA firmware".
