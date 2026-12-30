@@ -1,4 +1,5 @@
-# Builds the firmware and runs its tests on every push. The wanjufang artifact holds the file to install.
+# Builds the firmware and runs its tests on every push. When main passes, the simulator and the installer go to GitHub Pages.
+# The wanjufang artifact holds the firmware file alone.
 name: build
 
 on:
@@ -86,3 +87,21 @@ jobs:
         with:
           name: pictures
           path: app/build/host/checks/
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: site/
+
+  pages:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

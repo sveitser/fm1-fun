@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Write the simulator, the Install on FM-1 page and the device package as a static site in site/.
 
-Any static host can serve site/ as it is: run this after ./build.sh and ./build.sh --web (CI does, and keeps it
-with the build). The pages are the same ones tools/preview.py serves locally."""
+Any static host can serve site/ as it is: run this after ./build.sh and ./build.sh --web (CI does, and puts it on
+GitHub Pages). The pages are the same ones tools/preview.py serves locally."""
 import json
 import shutil
 import sys
@@ -25,7 +25,6 @@ def main():
         path = site / name.lstrip("/")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(body)
-    shutil.copy(Path(__file__).with_name("serve_site.py"), site / "serve.py")
     count = sum(1 for p in site.rglob("*") if p.is_file())
     print(f"site     {site.relative_to(PROJECT_DIR)}/  {count} files")
 

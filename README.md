@@ -4,6 +4,8 @@ A toy firmware in Mandarin Chinese for the [M-VAVE FM-1](https://m-vave.com) poc
 cannot read yet. Press any key and an animal or a dinosaur sings the note. Turn a knob and a voice says who it is.
 Nothing can be saved, lost or broken.
 
+**[Play it in the browser](https://sveitser.github.io/fm1-fun/)** · **[Install it on an FM-1](https://sveitser.github.io/fm1-fun/install/)**
+
 It is an unofficial fork of [Playroom](https://github.com/BrianGreenbaum/fm-1-playroom) by Brian Greenbaum, which
 did nearly all of the work.
 
@@ -65,18 +67,16 @@ Start a song with PLAY, then hold a button. Let go, and the song carries on. Two
 
 ## Install
 
-You need a computer with Chrome or Edge, Python 3 for the little local web server, and a USB cable that carries data.
+You need a computer with Chrome or Edge, and a USB cable that carries data.
 
-1. Open the newest green run on the [Actions page](https://github.com/sveitser/fm1-fun/actions/workflows/build.yml) and download `simulator` at the bottom. It holds the simulator, the installer and the firmware. Unzip it.
-2. In that folder run `python3 serve.py`, then open <http://localhost:8821/install/> in Chrome or Edge. The page says which version it holds.
-3. Charge the FM-1, switch it on and connect it. Press Connect, allow MIDI, and press Install. **Do not unplug it while it writes.** It restarts by itself.
+1. Charge the FM-1, switch it on and connect it.
+2. Open **<https://sveitser.github.io/fm1-fun/install/>** in Chrome or Edge. It says which version it holds.
+3. Press Connect, allow MIDI, and press Install. **Do not unplug it while it writes.** It restarts by itself.
 
 **Which version is on the FM-1?** For the first six seconds after it is switched on, the screen shows it at the bottom:
-`v3`. No number means version 1 or 2. If the number stays the same after an update, an older download is still being
-served: stop it, and start `serve.py` in the new folder. (`python3 -m http.server` lets the browser keep the old
-firmware and install it again.)
+`v3`. No number means version 1 or 2.
 
-The `wanjufang` download is the firmware file alone (`wanjufang.fwsc`), for fm1-base's `fm1_install.py`. M-VAVE's
+The `wanjufang` download of a [build](https://github.com/sveitser/fm1-fun/actions/workflows/build.yml) is the firmware file alone (`wanjufang.fwsc`), for fm1-base's `fm1_install.py`. M-VAVE's
 M-UPGRADE program does not take it: version 3.11 wants a three-digit version number, and says "Invalid OTA firmware".
 
 **"No USB MIDI device found"** means the computer does not see the FM-1 at all, before any firmware is involved:
