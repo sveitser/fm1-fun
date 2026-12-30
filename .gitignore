@@ -1,6 +1,7 @@
 .deps/
 app/build/
 app/samples_gen.h
+app/version_gen.h
 app/web/words/
 __pycache__/
 site/

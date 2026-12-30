@@ -18,8 +18,8 @@ SCRIPT = "text/javascript; charset=utf-8"
 # fm1-base's simulator page, with this firmware's name and what to try in place of the English screen reader
 GUIDE = """<section class="help" aria-label="What to try">
   <div><h2>Play</h2><p>Press the keys: the creature on the screen sings the note, bashed or tapped. PLAY sings a whole song; the keys light up as it goes.</p></div>
-  <div><h2>Choose</h2><p>PRESETS turns through eight boxes: animals, dinosaurs, vehicles, instruments, drums, sea, space, monsters. ALGORITHM turns through the creatures in a box, and a voice says each name in Mandarin. SELECT picks the song.</p></div>
-  <div><h2>Discover</h2><p>The four small knobs: weather, friends who sing along, silliness, echo. Every other button is a toy sound. Hold REC for a copy-me game; hold SEQ to hear your own tune again.</p></div>
+  <div><h2>Choose</h2><p>PRESETS turns through nine boxes: animals, dinosaurs, vehicles, instruments, drums, sea, space, monsters, Basel Fasnacht. ALGORITHM turns through the creatures in a box, and a voice says each name in Mandarin. SELECT picks the song.</p></div>
+  <div><h2>Discover</h2><p>The four small knobs: weather, friends who sing along, silliness, echo. Every other button is a toy sound. While a song plays, hold FX, SEL, ENV, LFO, EDIT, SAVE or SEQ to tear it up. Hold REC for a copy-me game; hold SEQ to hear your own tune again.</p></div>
 </section>
 """
 EDITS = (
