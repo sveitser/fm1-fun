@@ -186,7 +186,9 @@ async function prepare() {
     Updater = ota.Updater;
     isStockLoader = ota.IS_MVAVE_LOADER;
     pairs = ports.pairs;
-    byId("package").textContent = `Ready to install: ${versionOf(product)} · ${product}`;
+    const id = document.createElement("small");
+    id.textContent = ` The FM-1 will answer as ${product}.`;
+    byId("package").replaceChildren(`Ready: ${versionOf(product)}`, id);
     byId("download").hidden = false;
     if (!navigator.requestMIDIAccess) {
       fail("USB MIDI is unavailable in this browser. Open this same address in Chrome or Edge to install.");

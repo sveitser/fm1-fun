@@ -6,6 +6,7 @@
 - **JieLi AC79 AIoT SDK** package components, copyright Zhuhai Jieli Technology Co., Ltd. The build uses the SDK's `uboot.boot`, `cfg_tool.bin` and `eq_cfg_hw.bin`. [SDK source](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) · [Apache-2.0 text](licenses/Apache-2.0.txt).
 - **Barlow Semi Condensed**, copyright The Barlow Project Authors. [SIL Open Font License 1.1 and copyright notice](licenses/Barlow-OFL-1.1.txt).
 
+- **Press Start 2P**, copyright The Press Start 2P Project Authors: the headings of the web pages. [SIL Open Font License 1.1](licenses/PressStart2P-OFL-1.1.txt).
 - **Noto Sans SC** ExtraBold, copyright Adobe: 286 characters of it, drawn as small pictures in `app/zh_font_gen.h`. [SIL Open Font License 1.1](licenses/NotoSansSC-OFL-1.1.txt).
 
 ## Sounds and songs

@@ -1,0 +1,131 @@
+/* The arcade look of the simulator and the installer. Loaded last, over fm1-base's own simulator styles. */
+@font-face { font-family: "Press Start 2P"; font-display: swap; src: url(PressStart2P.woff2) format("woff2"); }
+
+:root:root:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fbf3ff, #0f0524); --panel: light-dark(#ecdcff, #1b0b3b); --ink: light-dark(#1c0b45, #f6efff);
+  --mute: light-dark(#5d4a86, #b9a5de); --line: light-dark(#a98cd8, #6a4bb0);
+  --pink: light-dark(#d80f7a, #ff2fa0); --on-pink: light-dark(#fff, #1a0010);
+  --cyan: light-dark(#0079a8, #19e3ff); --lime: light-dark(#7a1390, #c6ff3d); --gold: light-dark(#b06a00, #ffd23f);
+  --sky-1: light-dark(#d9c8ff, #1d0b45); --sky-2: light-dark(#f3dcff, #3a0f6b); --sky-3: light-dark(#ffd3ea, #7a1478);
+  --floor: light-dark(#ffeaf6, #12052b); --star: light-dark(#fff, #d9c8ff);
+  --pixel: "Press Start 2P", ui-monospace, monospace;
+  /* the names fm1-base's page uses */
+  --ground: var(--bg); --muted: var(--mute); --rule: var(--line); --accent: var(--cyan); --teal: var(--pink);
+  --card: var(--panel); --bad: light-dark(#b3121d, #ff8a9c); --focus: var(--gold);
+}
+:root[data-theme="light"][data-theme][data-theme] { color-scheme: light; }
+:root[data-theme="dark"][data-theme][data-theme] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; padding: 0 0 64px; background: var(--bg); color: var(--ink); font: 400 16px/1.55 system-ui, sans-serif; }
+main, .nav, .scene-title { width: 100%; max-width: 1088px; margin-inline: auto; padding-inline: 24px; }
+main { padding-top: 32px; }
+a { color: var(--cyan); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+p { margin: 0 0 16px; }
+
+/* ---- the banner: a night sky, a neon floor, and pixel dinosaurs walking over it ---- */
+body > .scene { display: block; max-width: none; margin: 0; }
+.scene { position: relative; height: 176px; overflow: hidden; background: linear-gradient(var(--sky-1), var(--sky-2) 45%, var(--sky-3) 74%); }
+.scene svg.back { position: absolute; inset: 0; width: 100%; height: 100%; }
+.back .star { fill: var(--star); }
+.back .floor { fill: var(--floor); }
+.back .grid { stroke: var(--pink); stroke-width: 1.5; fill: none; }
+.pink { fill: var(--pink); } .cyan { fill: var(--cyan); } .lime { fill: var(--lime); } .gold { fill: var(--gold); } .ink { fill: var(--ink); }
+.scene-title { position: absolute; inset: 0; display: block; }
+.scene h1, .scene .name { position: absolute; left: 24px; top: 40px; margin: 0; display: grid; gap: 14px; color: var(--ink); text-decoration: none;
+  font: 400 clamp(20px, 3.7vw, 36px)/1 var(--pixel); letter-spacing: 0; }
+.scene .word { text-shadow: 4px 4px 0 light-dark(#fff, #ff2fa0); }
+.scene .zh { height: 36px; width: 104px; }
+.walkers { position: absolute; right: 24px; bottom: 22px; display: flex; align-items: flex-end; gap: 34px; }
+.walkers svg { display: block; shape-rendering: crispEdges; }
+.walkers .fly { align-self: flex-start; margin-top: -26px; }
+.fly .down { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .fly { animation: hover 2.4s steps(4) infinite alternate; }
+  .fly .up { animation: flap .8s steps(1) infinite; }
+  .fly .down { display: inline; animation: flap .8s steps(1) -.4s infinite; }
+  .step { animation: step 1s steps(1) infinite; }
+  .step.late { animation-delay: -.5s; }
+}
+@keyframes hover { to { transform: translateY(12px); } }
+@keyframes flap { 50% { visibility: hidden; } }
+@keyframes step { 50% { transform: translateY(-4px); } }
+
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; min-height: 60px; }
+.navbar { border-bottom: 1px solid var(--line); background: var(--bg); }
+.nav a { color: var(--ink); text-decoration: none; padding: 9px 0; }
+.nav a:hover { text-decoration: underline; }
+.nav a[aria-current] { box-shadow: inset 0 -3px 0 var(--pink); }
+.nav .go { margin-left: auto; }
+
+.go, button, select { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--line);
+  border-radius: 0; background: var(--bg); color: var(--ink); font: 500 16px/1.2 system-ui, sans-serif; cursor: pointer; text-decoration: none; }
+button:hover:not(:disabled), select:hover { border-color: var(--ink); }
+.nav a.go, button.go { background: var(--pink); border-color: var(--pink); color: var(--on-pink); padding: 0 18px; font-weight: 600; }
+.nav a.go:hover, button.go:hover:not(:disabled) { text-decoration: none; box-shadow: 4px 4px 0 var(--cyan); }
+button:disabled { opacity: .45; cursor: default; }
+
+main h1 { margin: 0 0 20px; font: 400 clamp(18px, 2.7vw, 26px)/1.5 var(--pixel); letter-spacing: 0; color: var(--ink); text-wrap: balance; }
+main h2:not(.sr), .help h2 { margin: 0 0 12px; font: 400 16px/1.5 var(--pixel); color: var(--lime); }
+
+/* ---- the simulator ---- */
+.devicebox { padding: 18px; background: var(--panel); border: 2px solid var(--pink); box-shadow: 8px 8px 0 var(--cyan); }
+main:has(.devicebox) { padding-right: 32px; }
+.start button { min-height: 0; border-radius: 0; background: #ff2fa0; color: #1a0010; font: 400 clamp(14px, 2.2vw, 22px)/1 var(--pixel); letter-spacing: 0;
+  padding: 1.1em 1.3em; box-shadow: 6px 6px 0 #19e3ff; }
+.start button:hover:not(:disabled) { background: #c6ff3d; }
+.start { background: rgba(15, 5, 36, .4); }
+.held .btnface, .held .keyface { stroke: #ff2fa0; }
+.bar { margin-top: 30px; gap: 10px 14px; }
+.bar button { min-height: 40px; border: 1px solid var(--line); border-radius: 0; background: none; padding: 0 14px; }
+.bar button[aria-pressed="true"] { background: var(--pink); border-color: var(--pink); color: var(--on-pink); }
+.bar input { accent-color: var(--pink); width: 18px; height: 18px; }
+.bar { align-items: center; }
+.bar #status { min-width: 3em; }
+.bar label { display: inline-flex; align-items: center; }
+.help { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 32px 40px; margin: 48px 0 0; }
+.help ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: none; }
+.help b { color: var(--ink); font-weight: 600; }
+.help li { color: var(--mute); }
+
+/* ---- the installer ---- */
+.install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px 56px; align-items: start; }
+.cabinet { padding: 24px; background: var(--panel); border: 2px solid var(--pink); box-shadow: 8px 8px 0 var(--cyan); }
+.cabinet > :last-child { margin-bottom: 0; }
+#package { display: block; margin: 0 0 20px; font: 400 16px/1.6 var(--pixel); color: var(--lime); }
+#package small { display: block; margin-top: 6px; font: 400 14px/1.5 system-ui, sans-serif; color: var(--mute); }
+.cabinet button, .cabinet select { width: 100%; }
+.cabinet label { display: block; margin: 20px 0 8px; }
+.cabinet select { margin-bottom: 12px; }
+.cabinet #status { margin: 16px 0 0; }
+.cabinet #status:empty { display: none; }
+#error { margin: 16px 0 0; color: var(--bad); }
+#error:empty { display: none; }
+progress { appearance: none; display: block; width: 100%; height: 22px; margin: 16px 0 0; border: 1px solid var(--line); background: var(--bg); }
+progress[hidden] { display: none; }
+progress::-webkit-progress-bar { background: var(--bg); }
+progress::-webkit-progress-value { background: repeating-linear-gradient(90deg, var(--lime) 0 14px, transparent 14px 18px); }
+progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(--lime) 0 14px, transparent 14px 18px); }
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 18px; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; }
+.steps li::before { content: counter(step); font: 400 18px/1.35 var(--pixel); color: var(--cyan); }
+.trouble { margin-top: 48px; max-width: 70ch; }
+.trouble ul { margin: 0 0 16px; padding-left: 20px; }
+.trouble li { margin: 6px 0; }
+.trouble li::marker { color: var(--pink); }
+
+@media (max-width: 760px) {
+  .scene { height: 132px; }
+  .start { justify-items: start; }
+  .start button { margin-left: max(8px, calc(50vw - 150px)); }      /* the panel scrolls sideways: in the middle of the part in view */
+  .scene h1, .scene .name { top: 22px; gap: 10px; }
+  .scene .zh { height: 27px; width: 78px; }
+  .walkers { gap: 18px; bottom: 14px; zoom: .62; }
+  .walkers .extra { display: none; }
+  main, .nav, .scene-title { padding-inline: 16px; }
+  .scene h1, .scene .name { left: 16px; }
+  .install { grid-template-columns: minmax(0, 1fr); }
+  .devicebox { padding: 10px; }
+}
