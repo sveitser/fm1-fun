@@ -43,7 +43,7 @@ typedef struct {
 } Song;
 
 enum { SONG_TIGERS, SONG_DONKEY, SONG_FRIEND, SONG_NEWYEAR, SONG_JASMINE, SONG_NEWS, SONG_BASEL, SONG_BEAR, SONG_RIDE,
-       SONG_GOAT, SONG_FARMER, SONG_BOAT, SONG_GRASS, SONG_LANTERN, SONG_CROCODILE, SONG_PONY, SONG_TRAIN, SONG_DUCKS,
+       SONG_HANS, SONG_GOAT, SONG_FARMER, SONG_BOAT, SONG_GRASS, SONG_LANTERN, SONG_CROCODILE, SONG_PONY, SONG_TRAIN, SONG_DUCKS,
        SONG_BIRTHDAY, SONG_COUNT };
 extern const Song songs[SONG_COUNT];
 
@@ -60,10 +60,11 @@ extern const int8_t drum_key_slot[NKEYS];
 /* Read by the render, written by the panel. */
 extern volatile uint8_t knob_size, knob_silly, knob_night, knob_echo, knob_friends;
 extern volatile uint8_t knob_snow;          /* how hard it snows when the weather is snow: 1, 2 or 3 (a blizzard) */
-extern volatile uint8_t active_pressure;   /* 0..127 max pressure on held keys, for visual feedback */
+extern volatile uint8_t active_pressure;   /* 0..127 max pressure on held keys */
 
 /* The song player runs on the audio clock. */
 extern volatile int song_playing;
+extern volatile unsigned song_loops;
 extern volatile unsigned song_index, song_pos;
 
 /* Tear it up: toy buttons held while a song plays (song_fx, one bit each) pull the song about. */
@@ -71,7 +72,7 @@ enum { MANGLE_STUTTER, MANGLE_FAST, MANGLE_TAPE, MANGLE_WOBBLE, MANGLE_SCRAMBLE,
 extern volatile uint8_t song_fx;
 
 /* My tune: the last thing played on the keys, and its replay on the audio clock. */
-extern volatile int tune_playing, tune_done;
+extern volatile int tune_playing;
 extern volatile uint32_t tune_lit;      /* the keys it is holding */
 
 /* Engine diagnostics and speech state. */

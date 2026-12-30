@@ -84,12 +84,11 @@ static void copycat_stop(void)
     frame_pending = 1;
 }
 
-static void copycat_toy(int kind, uint32_t now)
+static void copycat_toy(int kind)
 {
     uint32_t lock = plat_lock();
     toy_start(kind);
     plat_unlock(lock);
-    toy_visual(kind, now);
 }
 
 /* A panel key went down. Only the five glowing keys count; the rest just play. */
@@ -105,23 +104,22 @@ static void copycat_key(unsigned key, uint32_t now)
         return;
     cc_wait_from = now;
     if (pad != cc_steps[cc_pos]) {
-        copycat_toy(TOY_BOING, now);
+        copycat_toy(TOY_BOING);
         copycat_enter(CC_OOPS, now + 1500u);
         say_name(VOICE_TRY_AGAIN);
         return;
     }
-    teach_ok_at = now;
     frame_pending = 1;
     if (++cc_pos < cc_len)
         return;
     cc_reminded = 0;
     if (cc_len == CC_MAX) {
         start_party(now);
-        copycat_toy(TOY_TADA, now);
+        copycat_toy(TOY_TADA);
         copycat_new();
         copycat_enter(CC_WIN, now + 3400u);
     } else {
-        copycat_toy(TOY_SPARKLE, now);
+        copycat_toy(TOY_SPARKLE);
         copycat_add();
         copycat_enter(CC_WIN, now + 1700u);
     }
@@ -168,15 +166,12 @@ static void copycat_tick(uint32_t now)
 }
 
 /* The banner: what to do now, and a star for each note of this turn. */
-static int copycat_banner(uint32_t now)
+static void copycat_banner(void)
 {
-    if (cc_state == CC_OFF)
-        return 0;
     static const char *const words[] = {"", "跟我学！", "轮到你啦！", "你真棒！", "再试一次！"};
     static const uint8_t papers[] = {0, C_PURPLE, C_GRN, C_YELLOW, C_ORANGE};
     Xf screen = xf(0, 0, 1, 1, 0);
-    float ok = age_s(teach_ok_at, now);
-    int paper = cc_state == CC_TURN && ok < .25f ? C_YELLOW : papers[cc_state];
+    int paper = papers[cc_state];
     rounded(&screen, -10, -12, 260, 66, 14, paper, 1);
     text_center(120, cc_state == CC_SHOW || cc_state == CC_TURN ? 16 : 27, &FONT_M, words[cc_state], paper == C_YELLOW ? C_DARK : C_LIGHT);
     if (cc_state == CC_SHOW || cc_state == CC_TURN)
@@ -184,5 +179,4 @@ static int copycat_banner(uint32_t now)
             float x = 120.0f + ((float)i - (float)(cc_len - 1u) * .5f) * 20.0f;
             star_shape(&screen, x, 40, 8, 3.8f, 5, 0, i < cc_pos ? C_YELLOW : C_DARK, 0);
         }
-    return 58;
 }

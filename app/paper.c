@@ -29,8 +29,8 @@ static const uint16_t paper_rgb[C_COUNT] = {
 typedef struct { float x, y, sx, sy, c, s, rot; } Xf;
 
 static uint16_t ink_swapped[C_COUNT];
-static uint32_t paper_step, shape_serial;
-static int paper_still, night_mode;
+static uint32_t shape_serial;
+static int night_mode;
 
 static Xf xf(float x, float y, float sx, float sy, float rot)
 {
@@ -184,7 +184,7 @@ static void cut(const Xf *t, const float *pts, unsigned n, int color, int shadow
 {
     float xs[MAX_POINTS], ys[MAX_POINTS];
     if (n > MAX_POINTS) n = MAX_POINTS;
-    uint32_t seed = ++shape_serial * 2654435761u + (paper_still ? 0u : paper_step * 40503u);
+    uint32_t seed = ++shape_serial * 2654435761u;
     float amount = shadow ? 1.6f : .8f;
     for (unsigned i = 0; i < n; ++i) {
         xf_apply(t, pts[2 * i], pts[2 * i + 1], &xs[i], &ys[i]);

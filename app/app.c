@@ -12,6 +12,7 @@ static const char *const bank_names[BANK_COUNT] = {"动物", "恐龙", "交通�
 static const uint8_t bank_sizes[BANK_COUNT] = {ANIMAL_COUNT, DINO_COUNT, VEH_COUNT, INST_BANK, KIT_BANK, SEA_COUNT, SPACE_COUNT, MON_COUNT, FAS_COUNT};
 
 #define NAP_MS 60000u
+#define SONG_IDLE_MS (30u * 60000u)
 #define DEEP_NAP_MS 120000u          /* two minutes into a nap: lowest backlight, every light off */
 #define MASH_COUNT 6
 #define MASH_WINDOW_MS 800u
@@ -25,11 +26,10 @@ static int octave, chord_mode;          /* chord_mode: ARP makes every key play 
 static const char *const octave_names[5] = {"很低", "低音", "中音", "高音", "很高"};
 static uint32_t select_at;             /* last SELECT turn: PLAY blinks to say "press me" */
 static uint32_t panel_buttons, panel_keys;
-static uint32_t last_input, wake_at, party_at, nap_at;
+static uint32_t last_input, last_touch, party_at, nap_at;
 static uint32_t mash_times[MASH_COUNT];
 static unsigned mash_cursor;
-static int sleeping, deep_sleep, was_playing;
-static uint32_t fx_at[TOY_KINDS];
+static int sleeping, deep_sleep;
 #define HOLD_MS 700u
 static uint32_t rec_down_at, seq_down_at;      /* REC and SEQ do something else when held; 0 once that has happened */
 
@@ -90,7 +90,6 @@ static int on_drum_keys(void)
     return kind == SRC_DRUM && idx != KIT_STEEL;
 }
 
-static void toy_visual(int kind, uint32_t now);
 static void start_party(uint32_t now);
 static void say_name(int clip);
 
@@ -125,11 +124,10 @@ void app_init(void)
     knob_snow = 1;
     knob_echo = 0;
     panel_buttons = panel_keys = 0;
-    sleeping = was_playing = 0;
+    sleeping = 0;
     mash_cursor = 0;
     memset(mash_times, 0, sizeof mash_times);
-    memset(fx_at, 0, sizeof fx_at);
-    party_at = wake_at = nap_at = 0;
+    party_at = nap_at = 0;
     rec_down_at = seq_down_at = 0;
     memset(ripples, 0, sizeof ripples);
     ripple_cursor = 0;
@@ -139,20 +137,13 @@ void app_init(void)
     plat_cpu2_set(1);
 }
 
-static void toy_visual(int kind, uint32_t now)
-{
-    fx_at[kind] = now ? now : 1u;
-    frame_pending = 1;
-}
-
 static void wake_up(uint32_t now)
 {
-    last_input = now;
+    last_input = last_touch = now;
     if (!sleeping)
         return;
     sleeping = 0;
     deep_sleep = 0;
-    wake_at = now;
     plat_backlight(PLAT_BACKLIGHT_FULL);
     uint32_t lock = plat_lock();
     toy_start(TOY_WAKE);
@@ -170,7 +161,6 @@ static void stop_shows(void)
     if (tune_playing)
         tune_stop();
     plat_unlock(lock);
-    was_playing = 0;
 }
 
 static void fall_asleep(uint32_t now)
@@ -242,7 +232,7 @@ static void key_down(unsigned key, unsigned velocity, uint32_t now)
         tune_note_on((int)key, note + 12 * octave, v);
     int playing = song_playing;
     plat_unlock(lock);
-    hit_key(key, now);
+    frame_pending = 1;                /* it may take a card away, or show the next note */
     ripples[ripple_cursor++ % RIPPLES].at = now ? now : 1u;
     ripples[(ripple_cursor - 1u) % RIPPLES].key = (uint8_t)key;
     copycat_key(key, now);
@@ -251,14 +241,8 @@ static void key_down(unsigned key, unsigned velocity, uint32_t now)
         const Song *s = &songs[song];
         if (note == song_note(s, teach_pos)) {
             ++teach_pos;
-            teach_ok_at = now;
-            if (teach_pos >= s->count) {
-                teach_pos = 0;
-                start_party(now);
-                lock = plat_lock();
-                toy_start(TOY_TADA);
-                plat_unlock(lock);
-            }
+            if (teach_pos >= s->count)
+                teach_pos = 0;        /* and round again */
         }
     }
     mash_times[mash_cursor++ % MASH_COUNT] = now ? now : 1u;
@@ -296,9 +280,7 @@ static void press_toy(unsigned button, uint32_t now)
     };
     int kind = toy_of[button];
     if (song_playing && mangle_of[button]) {
-        static const char *const words[MANGLE_COUNT] = {"卡卡卡！", "快快快！", "慢吞吞！", "晃啊晃！", "乱啦！", "倒着唱！", "沙沙沙！"};
         wake_up(now);
-        show_card(words[mangle_of[button] - 1], CARD_ITEM, now);
         return;
     }
     if (button == B_HOME) {
@@ -314,7 +296,6 @@ static void press_toy(unsigned button, uint32_t now)
     uint32_t lock = plat_lock();
     toy_start(kind);
     plat_unlock(lock);
-    toy_visual(kind, now);
 }
 
 static void shift_octave(int step, uint32_t now)
@@ -526,7 +507,7 @@ static void panel_input(void)
         song_card_at = 0;
         show_card(bank_names[bank], CARD_BANK, now);
         say_name(item_clip());
-        character_changed(now);
+        frame_pending = 1;
     }
     if (algo) {
         int place = wrap(item_place(), algo, bank_sizes[bank]);
@@ -535,7 +516,7 @@ static void panel_input(void)
         song_card_at = 0;
         show_card(item_name(), CARD_ITEM, now);
         say_name(item_clip());
-        character_changed(now);
+        frame_pending = 1;
         preview_item();
     }
     if (select) {
@@ -648,14 +629,12 @@ static void panel_input(void)
     }
 
     uint32_t lock = plat_lock();
-    int playing = song_playing, replaying = tune_playing, replayed = tune_done;
-    tune_done = 0;
+    int playing = song_playing, replaying = tune_playing;
     plat_unlock(lock);
-    if (replayed)
-        toy_visual(TOY_TADA, now);
-    if (was_playing && !playing && !sleeping)
-        start_party(now);
-    was_playing = playing;
+    if (buttons || keys)
+        last_touch = now;
+    if (playing && now - last_touch > SONG_IDLE_MS)
+        fall_asleep(now);             /* a song goes round for ever: nobody has touched it for half an hour */
     if (playing || replaying || keys)
         last_input = now;
     if (!sleeping && now - last_input > NAP_MS)
@@ -689,7 +668,7 @@ static void panel_input(void)
         }
         plat_unlock(plock);
     }
-    active_pressure = max_press;      /* the next stop-motion picture shows it: a finger always wavers, and must not redraw the screen */
+    active_pressure = max_press;      /* a finger always wavers: this must not redraw the screen */
 
     update_lights(now, buttons, keys);
     panel_buttons = buttons;
@@ -705,7 +684,7 @@ void app_ui_init(void)
 {
     touch_on(1);
     plat_backlight(PLAT_BACKLIGHT_FULL);
-    last_input = plat_ms();
+    last_input = last_touch = plat_ms();
     display_reset();
     show_card(bank_names[bank], CARD_BANK, plat_ms());
 }
@@ -738,7 +717,8 @@ int app_expect(const char *what, int *got)
         *got = 0;
     }
     else if (!strcmp(what, "tune")) *got = tune_playing;
-    else if (!strcmp(what, "visitor")) *got = visiting(now);
+    else if (!strcmp(what, "changes")) { *got = (int)changes; changes = 0; }
+    else if (!strcmp(what, "loops")) *got = (int)song_loops;
     else if (!strcmp(what, "lit_keys")) *got = __builtin_popcount(previous_keys);
     else if (!strcmp(what, "chords")) *got = chord_mode;
     else if (!strcmp(what, "sleeping")) *got = sleeping + deep_sleep;

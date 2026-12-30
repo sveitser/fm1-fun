@@ -3,9 +3,6 @@
 static const char *const monster_names[MON_COUNT] = {
     "毛毛怪", "史莱姆", "小幽灵", "喷火龙", "雪怪", "咯咯怪",
 };
-static const char *const monster_words[MON_COUNT] = {
-    "嗷！", "咕叽！", "呜呜！", "噗！", "呼呼！", "嘻嘻！",
-};
 
 static void mon_face(const Xf *t, float x, float y, float r, const Pose *p)
 {

@@ -1,7 +1,7 @@
 # fm1-fun: 玩具房 (Wanjufang, "toy room")
 
 A toy firmware in Mandarin Chinese for the [M-VAVE FM-1](https://m-vave.com) pocket synthesiser, for a child who
-cannot read yet. Press any key and an animal or a dinosaur sings the note. Turn a knob and a voice says who it is.
+cannot read yet. Press any key and an animal or a dinosaur sings the note. It is about the sound: the picture holds still. Turn a knob and a voice says who it is.
 Nothing can be saved, lost or broken.
 
 **[Play it in the browser](https://sveitser.github.io/fm1-fun/)** · **[Install it on an FM-1](https://sveitser.github.io/fm1-fun/install/)**
@@ -13,7 +13,9 @@ did nearly all of the work.
 
 ## What is different from Playroom
 
-- **Mandarin.** All 97 names, and the four prompts of the copy-me game, are spoken and written in Mandarin (simplified characters).
+- **A calm screen.** The picture shows who is singing and holds still. Nothing on it answers a note, a song or a button; only rain and snow move.
+- **Songs go round** until PLAY stops them, with no fanfare at the end.
+- **Mandarin.** All 98 names, and the four prompts of the copy-me game, are spoken and written in Mandarin (simplified characters).
 - **Dinosaurs** (恐龙): 棘龙 Spinosaurus, 霸王龙 Tyrannosaurus, 异龙 Allosaurus, 三角龙 Triceratops, 腕龙 Brachiosaurus, 梁龙 Diplodocus,
   翼龙 Pteranodon and 风神翼龙 Quetzalcoatlus, each with its own roar, in tune.
 - **New animals**: 犀牛 rhino, 河马 hippo and 长颈鹿 giraffe; the horse is a pony, 小马.
@@ -29,10 +31,10 @@ did nearly all of the work.
 
 | Control | What it does |
 |---|---|
-| Keys | The creature sings that note. Bashing six at once starts a party |
+| Keys | The creature sings that note. Bashing six at once starts a party of sounds and key lights |
 | PRESETS | The next box: 动物 animals, 恐龙 dinosaurs, 交通工具 vehicles, 乐器 instruments, 打鼓 drums, 海底世界 sea, 太空 space, 怪兽 monsters, 狂欢节 Fasnacht (one click left of the animals) |
 | ALGORITHM | The next one in the box |
-| SELECT, PLAY | Pick one of 19 songs, and play or stop it. The keys light up in time |
+| SELECT, PLAY | Pick one of 20 songs, and play or stop it. It goes round and round, and the keys light up in time |
 | REC | Tap: the lit key is the next note of the song. Hold: a copy-me game |
 | SEQ | Hold to hear the last tune played on the keys |
 | ARP | One note or a chord for each key |
@@ -41,7 +43,7 @@ did nearly all of the work.
 | MASTER | Volume, limited to about 70% |
 | The other buttons | Toy sounds, or, while a song plays, a way to tear it up |
 
-After a minute without a touch it dims and naps, and any key wakes it. KNOB1 all the way up is night, the darkest screen.
+After a minute without a touch it dims and naps, and any key wakes it. A song nobody has touched for half an hour stops, too. KNOB1 all the way up is night, the darkest screen.
 
 ### Tearing up a song
 
@@ -60,7 +62,7 @@ Start a song with PLAY, then hold a button. Let go, and the song carries on. Two
 ### The songs
 
 1. **Chinese**: 两只老虎, 小毛驴, 找朋友, 新年好, 茉莉花, 卖报歌
-2. **Basel**: Z'Basel an mym Rhy, Glaine Zottelbär (to the tune of "Ich bin ein dicker Tanzbär"), Rite, rite, Rössli
+2. **Basel**: Z'Basel an mym Rhy, Glaine Zottelbär (to the tune of "Ich bin ein dicker Tanzbär"), Rite, rite, Rössli, Hans im Schnäggeloch
 3. **Swiss**: Det äne am Bergli, Es Buurebüebli, Vo Luzern gäge Wäggis, Ramseiers wei go grase
 4. **German**: Ich geh mit meiner Laterne, Das Krokodil vom Nil, Hopp, hopp, hopp, Schwäbsche Eisebahne, Alle meine Entchen
 5. 生日快乐, Happy Birthday
@@ -74,7 +76,7 @@ You need a computer with Chrome or Edge, and a USB cable that carries data.
 3. Press Connect, allow MIDI, and press Install. **Do not unplug it while it writes.** It restarts by itself.
 
 **Which version is on the FM-1?** For the first six seconds after it is switched on, the screen shows it at the bottom:
-`v3`. No number means version 1 or 2.
+`v4`. No number means version 1 or 2.
 
 The `wanjufang` download of a [build](https://github.com/sveitser/fm1-fun/actions/workflows/build.yml) is the firmware file alone (`wanjufang.fwsc`), for fm1-base's `fm1_install.py`. M-VAVE's
 M-UPGRADE program does not take it: version 3.11 wants a three-digit version number, and says "Invalid OTA firmware".

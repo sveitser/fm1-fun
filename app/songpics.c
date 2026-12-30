@@ -95,6 +95,21 @@ static void draw_farmer(const Xf *t, const Pose *p)
     stroke(t, -17, -52, 17, -52, 4, C_RED);
 }
 
+/* the snail from the snails' hole, its house on its back */
+static void draw_snail(const Xf *t, const Pose *p)
+{
+    stroke(t, -44, 6, -58, -24, 4, C_TAN);
+    stroke(t, -36, 6, -36, -28, 4, C_TAN);
+    BLOB(t, C_TAN, 1, -58, 6, -46, -4, -30, 2, -24, 22, 20, 30, 52, 34, 66, 44, 40, 48, -40, 48, -54, 36, -62, 20);
+    circle(t, 14, 0, 40, C_WOOD, 1);
+    static const uint8_t ring[4] = {C_YELLOW, C_ORANGE, C_YELLOW, C_BROWN};
+    for (int i = 0; i < 4; ++i)
+        circle(t, 14.0f - 2.0f * (float)i, 1.0f + 2.0f * (float)i, 33.0f - 8.0f * (float)i, ring[i], 0);
+    side_eye(t, -59, -27, 5.5f, p);
+    side_eye(t, -36, -31, 5.5f, p);
+    stroke(t, -56, 26, -47, 29, 2.6f, C_DARK);
+}
+
 static void waves(const Xf *t, float y, float wiggle)
 {
     for (int i = 0; i < 3; ++i)
@@ -208,6 +223,9 @@ static void draw_song_picture(const Xf *t, int song_idx, float wiggle, const Pos
         draw_pony(&a, p);
         break;
     }
+    case SONG_HANS:
+        draw_snail(t, p);
+        break;
     case SONG_GOAT:
         BLOB(t, C_GREY, 1, -10, 42, 22, -28, 40, -58, 56, -24, 66, 42);
         BLOB(t, C_LIGHT, 0, 30, -40, 40, -58, 49, -38, 42, -32, 36, -38);

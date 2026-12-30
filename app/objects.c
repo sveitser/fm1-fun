@@ -7,16 +7,6 @@ static const char *const instrument_names[INST_COUNT] = {
 static const char *const kit_names[KIT_COUNT] = {
     "玩具鼓", "邦戈鼓", "锅碗瓢盆", "身体乐队", "摇滚鼓", "军乐队", "钢鼓", "拉丁鼓",
 };
-static const char *const kit_words[KIT_COUNT][5] = {
-    {"咚！", "嗒！", "嘭！", "啵！", "锵！"},
-    {"咚！", "嘟！", "嘣！", "梆！", "沙沙！"},
-    {"嘣！", "哐！", "锵！", "叮！", "铛！"},
-    {"跺脚！", "拍手！", "响指！", "啵！", "嗒！"},
-    {"咚！", "啪！", "嚓！", "嘭！", "锵！"},
-    {"咚！", "嗒嗒嗒！", "咔！", "锵！", "叮！"},
-    {"叮咚！", "叮咚！", "叮咚！", "叮咚！", "叮咚！"},
-    {"嗵！", "啪！", "梆！", "沙沙！", "叮铃！"},
-};
 static const uint8_t bar_colors[8] = {C_RED, C_ORANGE, C_YELLOW, C_GREEN, C_BLUE, C_PURPLE, C_PINK, C_RED};
 
 static void draw_xylophone(const Xf *t, const float *bars, float lift)
@@ -71,7 +61,7 @@ static void draw_guitar(const Xf *t, const float *bars, int banjo, float any)
     }
     for (unsigned i = 0; i < 4; ++i) {
         float y = -9.0f + (float)i * 6.0f, wig = bars[i * 2] + bars[i * 2 + 1];
-        float off = wig > .05f ? fm_sin_turns((float)paper_step * .37f + (float)i * .2f) * 3.0f * fm_minf(1.0f, wig) : 0;
+        float off = wig > .05f ? fm_sin_turns((float)i * .2f) * 3.0f * fm_minf(1.0f, wig) : 0;
         stroke(t, -74, y, -30, y + off, 1.5f, C_LIGHT);
         stroke(t, -30, y + off, 100, y * .6f - 12.0f + (float)i, 1.5f, C_LIGHT);
     }
@@ -135,7 +125,7 @@ static void draw_electric(const Xf *t, const float *bars, int bass, float any)
     rounded(t, -86, -10, 8, 20, 2, C_LIGHT, 0);
     for (unsigned i = 0; i < 4; ++i) {
         float y = -7.0f + (float)i * (bass ? 4.5f : 4.0f), wig = bars[i * 2] + bars[i * 2 + 1];
-        float off = wig > .05f ? fm_sin_turns((float)paper_step * .37f + (float)i * .2f) * 3.0f * fm_minf(1.0f, wig) : 0;
+        float off = wig > .05f ? fm_sin_turns((float)i * .2f) * 3.0f * fm_minf(1.0f, wig) : 0;
         stroke(t, -84, y, -40, y + off, bass ? 2.0f : 1.4f, C_LIGHT);
         stroke(t, -40, y + off, neck_end, y * .5f - 9.0f + (float)i, bass ? 2.0f : 1.4f, C_LIGHT);
     }

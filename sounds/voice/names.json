@@ -4,7 +4,7 @@
 "instruments":[["piano","钢琴"],["guitar","吉他"],["banjo","班卓琴"],["violin","小提琴"],["xylophone","木琴"],["flute","长笛"],["trumpet","小号"],["music_box","八音盒"],["saxophone","萨克斯"],["bass","贝斯"],["electric_guitar","电吉他"],["clarinet","单簧管"]],
 "drums":[["toy_drums","玩具鼓"],["bongos","邦戈鼓"],["pots_and_pans","锅碗瓢盆"],["body_band","身体乐队"],["rock_drums","摇滚鼓"],["marching_band","军乐队"],["steel_drum","钢鼓"],["latin_drums","拉丁鼓"]],
 "vehicles":[["car","小汽车"],["train","火车"],["fire_truck","消防车"],["plane","飞机"],["boat","小船"],["bike","自行车"],["tractor","拖拉机"],["rocket","火箭"],["police_car","警车"]],
-"songs":[["tigers","两只老虎"],["donkey","小毛驴"],["friend","找朋友"],["newyear","新年好"],["jasmine","茉莉花"],["news","卖报歌"],["basel","巴塞尔之歌"],["bear","毛毛熊"],["ride","骑小马"],["goat","小山羊"],["farmer","小农夫"],["boat","坐船歌"],["grass","割草歌"],["lantern","灯笼歌"],["crocodile","大鳄鱼"],["pony","小马快跑"],["train","火车歌"],["ducks","小鸭子"],["birthday","生日快乐"]],
+"songs":[["tigers","两只老虎"],["donkey","小毛驴"],["friend","找朋友"],["newyear","新年好"],["jasmine","茉莉花"],["news","卖报歌"],["basel","巴塞尔之歌"],["bear","毛毛熊"],["ride","骑小马"],["hans","蜗牛汉斯"],["goat","小山羊"],["farmer","小农夫"],["boat","坐船歌"],["grass","割草歌"],["lantern","灯笼歌"],["crocodile","大鳄鱼"],["pony","小马快跑"],["train","火车歌"],["ducks","小鸭子"],["birthday","生日快乐"]],
 "sea":[["whale","鲸鱼"],["dolphin","海豚"],["fish","小鱼"],["crab","螃蟹"],["jellyfish","水母"],["submarine","潜水艇"]],
 "space":[["alien","外星人"],["robot","机器人"],["ufo","飞碟"],["astronaut","宇航员"],["planet","星球"],["shooting_star","流星"]],
 "monsters":[["fuzzy_monster","毛毛怪"],["slime","史莱姆"],["ghost","小幽灵"],["dragon","喷火龙"],["yeti","雪怪"],["giggle_monster","咯咯怪"]],

@@ -2,7 +2,6 @@
    Whole figures: feet on y = 0, up is negative, about 150 tall. beat is 1 on a note and falls to 0. */
 
 static const char *const fas_names[FAS_COUNT] = {"短笛", "巴塞尔鼓", "古格乐", "瓦吉斯"};
-static const char *const fas_words[FAS_COUNT] = {"嘀哩！", "隆隆！", "叭叭叭！", "哇嘎嘎！"};
 static const uint8_t confetti[6] = {C_PINK, C_YELLOW, C_BLUE, C_GREEN, C_LIGHT, C_ORANGE};
 
 /* the two legs, marching */
@@ -68,11 +67,7 @@ static void draw_fasnacht(const Xf *t, int who, float beat, const Pose *p)
         break;
     }
     case FAS_DRUM: {                       /* a drummer behind a big Basel drum with black and white flames */
-        float l = hit_slot & 1 ? beat : beat * .3f, r = hit_slot & 1 ? beat * .3f : beat;
-        if (hit_slot >= 3u && beat > .3f) {                                                 /* a roll: both sticks fly */
-            l = .5f + .5f * fm_sin_turns(p->t * 6.0f);
-            r = 1.0f - l;
-        }
+        float l = beat, r = 1.0f - beat;                                                    /* one stick up, one down */
         fas_legs(t, march, C_LIGHT, C_DARK);
         BLOB(t, C_RED, 1, -16, -102, 6, -108, 26, -98, 32, -66, 38, -34, 8, -30, -24, -34, -20, -66);
         BLOB(t, C_BLUE, 0, 6, -106, 26, -98, 32, -66, 38, -34, 10, -31);

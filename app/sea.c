@@ -3,9 +3,6 @@
 static const char *const sea_names[SEA_COUNT] = {
     "鲸鱼", "海豚", "小鱼", "螃蟹", "水母", "潜水艇",
 };
-static const char *const sea_words[SEA_COUNT] = {
-    "呜！", "吱吱！", "咕噜！", "咔嚓！", "晃晃！", "叮！",
-};
 
 static void sea_face(const Xf *t, float x, float y, float r, const Pose *p)
 {

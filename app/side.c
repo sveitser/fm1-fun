@@ -2,7 +2,6 @@
    Local units as in characters.c: feet on y = 0, up is negative; about 190 wide, 130 tall. */
 
 static const char *const dino_names[DINO_COUNT] = {"棘龙", "霸王龙", "异龙", "三角龙", "腕龙", "梁龙", "翼龙", "风神翼龙"};
-static const char *const dino_words[DINO_COUNT] = {"呜嗷！", "嗷呜！", "吼吼！", "哞呜！", "呜嗡！", "啪！", "呀呀！", "嗒嗒！"};
 
 /* a smooth closed outline through up to 16 points, as one cut piece */
 static void blob(const Xf *t, const float *p, unsigned n, int color, int shadow)

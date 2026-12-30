@@ -3,9 +3,6 @@
 static const char *const vehicle_names[VEH_COUNT] = {
     "小汽车", "火车", "消防车", "飞机", "小船", "自行车", "拖拉机", "火箭", "警车",
 };
-static const char *const vehicle_words[VEH_COUNT] = {
-    "滴滴！", "呜呜！", "呜哇！", "嗖！", "嘟嘟！", "叮铃铃！", "突突突！", "发射！", "呜啦！",
-};
 
 static void wheel(const Xf *t, float x, float y, float r, float spin)
 {

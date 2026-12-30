@@ -1,7 +1,7 @@
 /* Songs, written as (MIDI note, length in sixteenths) pairs: Chinese, then Basel, Swiss and German, then the birthday song.
    All are traditional or by composers dead for more than 70 years (THIRD_PARTY_NOTICES.md). Every note sits on the
    panel's 27 keys, F3 (53) to G5 (79), and on a white key, so the key lights can teach it. A rest is part of the note
-   before it. The order is SONG_* in sound.h. */
+   before it, and the last one leaves room for the upbeat, so that a song goes round in time. The order is SONG_* in sound.h. */
 
 #define G3 55
 #define A3 57
@@ -37,7 +37,7 @@ static const uint8_t friend_notes[] = {
     G4,2, A4,2, G4,2, A4,2,  G4,2, A4,2, G4,4,  G4,2, C5,2, B4,2, A4,2,  G4,2, G4,2, E4,4,
     G4,2, G4,2, E4,2, E4,2,  G4,2, G4,2, E4,2, E4,2,  D4,2, F4,2, E4,2, D4,2,  C4,2, D4,2, C4,4,
     G4,2, A4,2, G4,2, A4,2,  G4,2, A4,2, G4,4,  G4,2, C5,2, B4,2, A4,2,  G4,2, G4,2, E4,4,
-    G4,2, G4,2, E4,2, E4,2,  G4,2, G4,2, E4,2, E4,2,  D4,2, F4,2, E4,2, D4,2,  C4,2, D4,2, C4,8,
+    G4,2, G4,2, E4,2, E4,2,  G4,2, G4,2, E4,2, E4,2,  D4,2, F4,2, E4,2, D4,2,  C4,2, D4,2, C4,4,
 };
 /* happy new year */
 static const uint8_t newyear_notes[] = {
@@ -74,7 +74,7 @@ static const uint8_t bear_notes[] = {
     E5,2, D5,2, D5,3, C5,1,  B4,2, B4,2, A4,2, B4,2,  D5,2, C5,2, C5,4,  G4,2, E5,2, E5,2, E5,2,
     E5,2, D5,2, D5,3, C5,1,  B4,2, B4,2, A4,2, B4,2,  D5,2, C5,2, C5,4,  G4,2, E5,2, E5,2, E5,2,
     E5,2, D5,2, D5,3, C5,1,  B4,2, B4,2, A4,2, B4,2,  D5,2, C5,2, C5,4,  G4,2, E5,2, E5,2, E5,2,
-    E5,2, D5,2, D5,3, C5,1,  B4,2, B4,2, A4,2, B4,2,  D5,2, C5,2, C5,4,
+    E5,2, D5,2, D5,3, C5,1,  B4,2, B4,2, A4,2, B4,2,  D5,2, C5,2, C5,8,
 };
 /* ride, little horse: in Basel stands a golden house */
 static const uint8_t ride_notes[] = {
@@ -83,12 +83,19 @@ static const uint8_t ride_notes[] = {
     C4,4, C4,2, E4,2,  C4,2, C4,2, G3,2, G3,2,  C4,4, C4,2, E4,2,  C4,2, C4,2, G3,2, G3,2,  C4,2, C4,2, C4,4,
     G4,2, F4,2, E4,2, D4,2,  C4,2, C4,1, C4,1, C4,4,
 };
+/* Hans in the snails' hole has all he wants, and what he has he does not want: traditional, Basel and Alsace */
+static const uint8_t hans_notes[] = {
+    G4,2,  C5,4, G5,4,  E5,3, D5,1, C5,2, C5,2,  D5,2, D5,2, G4,2, G4,2,  C5,6, G4,2,
+    C5,4, G5,4,  E5,3, D5,1, C5,2, C5,2,  D5,2, D5,2, G4,2, G4,2,  C5,6, E5,2,
+    D5,2, E5,2, F5,2, D5,2,  E5,2, F5,2, G5,2, E5,2,  D5,2, E5,2, F5,2, D5,2,  E5,2, F5,2, G5,2, G4,2,
+    C5,4, G5,4,  E5,3, D5,1, C5,2, C5,2,  D5,2, D5,2, G4,2, G4,2,  C5,6,
+};
 /* Swiss. The white goat over on the hill */
 static const uint8_t goat_notes[] = {
     G4,4,  E5,4, C5,4, C5,4,  D5,4, B4,4, G4,4,  F5,4, E5,4, D5,2, D5,2,  C5,8, G4,4,  E5,4, C5,4, C5,2, C5,2,
     D5,4, B4,4, G4,4,  F5,4, E5,4, D5,4,  C5,8, G4,2, G4,2,  E5,4, C5,4, C5,2, C5,2,  D5,4, B4,4, G4,2, G4,2,
     F5,2, F5,2, E5,2, E5,2, D5,2, D5,2,  E5,4, C5,4, G4,2, G4,2,  E5,4, C5,4, C5,2, C5,2,
-    D5,4, B4,4, G4,2, G4,2,  F5,2, F5,2, E5,2, E5,2, D5,2, D5,2,  C5,12,
+    D5,4, B4,4, G4,2, G4,2,  F5,2, F5,2, E5,2, E5,2, D5,2, D5,2,  C5,8,
 };
 /* the farmer's boy */
 static const uint8_t farmer_notes[] = {
@@ -96,7 +103,7 @@ static const uint8_t farmer_notes[] = {
     E4,8, G4,4,  G4,8, C5,4,  A4,8, A4,4,  A4,4, B4,4, C5,4,  G4,8, G4,4,  G4,8, C5,4,  B4,8, G4,4,
     G4,4, A4,4, B4,4,  C5,8, C5,4,  C5,8, E4,2, E4,2,  G4,8, E4,2, E4,2,  F4,8, D4,2, D4,2,  C4,8, E4,4,
     E4,4, D4,4, C4,2, C4,2,  D4,8, F4,4,  F4,4, E4,4, D4,2, D4,2,  E4,8, G4,4,  G4,8, C5,4,  A4,8, A4,4,
-    A4,4, B4,4, C5,4,  G4,8, G4,4,  G4,8, C5,4,  B4,8, G4,4,  G4,4, A4,4, B4,4,  C5,8, C5,4,  C5,12,
+    A4,4, B4,4, C5,4,  G4,8, G4,4,  G4,8, C5,4,  B4,8, G4,4,  G4,4, A4,4, B4,4,  C5,8, C5,4,  C5,8,
 };
 /* from Lucerne to Weggis, by boat: Johann Lüthi, 1832 */
 static const uint8_t boat_notes[] = {
@@ -112,14 +119,14 @@ static const uint8_t grass_notes[] = {
     G4,4, G4,2, G4,2, B4,2, B4,2, A4,2, B4,2,  C5,12, G4,2, G4,2,  E4,4, G4,2, G4,2, E4,4, G4,2, G4,2,
     F4,2, G4,2, A4,2, G4,2, F4,4, F4,2, F4,2,  D4,4, F4,2, F4,2, D4,4, F4,2, F4,2,
     E4,2, F4,2, G4,2, F4,2, E4,4, C4,4,  C4,4, C4,4, C4,4, C4,4,  F4,4, A4,4, C5,4, A4,2, A4,2,
-    G4,4, G4,2, G4,2, B4,2, B4,2, A4,2, B4,2,  C5,16,
+    G4,4, G4,2, G4,2, B4,2, B4,2, A4,2, B4,2,  C5,12,
 };
 /* German. I walk with my lantern */
 static const uint8_t lantern_notes[] = {
     G4,2,  C5,4, C5,2, E5,2, C5,2, E5,2,  G5,6, E5,4, C5,2,  D5,2, D5,2, D5,2, D5,2, E5,2, D5,2,  C5,10, G4,2,
     C5,4, C5,2, E5,2, C5,2, E5,2,  G5,6, E5,4, C5,2,  D5,4, D5,2, D5,2, E5,2, D5,2,  C5,10, E5,2,
     G5,4, E5,2, C5,4, E5,2,  G5,4, E5,2, C5,4, C5,2,  D5,2, D5,2, D5,2, D5,2, E5,2, D5,2,  C5,10, E5,2,
-    G5,4, E5,2, C5,4, E5,2,  G5,4, E5,2, C5,4, C5,2,  D5,2, D5,2, D5,2, D5,2, E5,2, D5,2,  C5,12,
+    G5,4, E5,2, C5,4, E5,2,  G5,4, E5,2, C5,4, C5,2,  D5,2, D5,2, D5,2, D5,2, E5,2, D5,2,  C5,10,
 };
 /* the crocodile from the Nile */
 static const uint8_t crocodile_notes[] = {
@@ -130,7 +137,7 @@ static const uint8_t crocodile_notes[] = {
     C5,2, C5,2, C5,2, D5,2, E5,6, E5,2,  D5,6, E5,2, D5,2, C5,2, B4,2, A4,2,
     G4,4, B4,2, A4,2, G4,4, G4,2, G4,2,  C5,2, C5,2, C5,2, D5,2, E5,4, G4,2, G4,2,
     C5,2, C5,2, C5,2, D5,2, E5,4, G4,2, G4,2,  C5,2, C5,2, C5,2, D5,2, E5,4, G4,2, G4,2,
-    C5,2, C5,2, C5,2, D5,2, E5,6, E5,2,  D5,6, E5,2, D5,2, E5,2, D5,2, E5,2,  C5,4, C5,4, C5,8,
+    C5,2, C5,2, C5,2, D5,2, E5,6, E5,2,  D5,6, E5,2, D5,2, E5,2, D5,2, E5,2,  C5,4, C5,4, C5,12,
 };
 /* gallop, little horse: Carl Gottlieb Hering (1766-1853) */
 static const uint8_t pony_notes[] = {
@@ -153,7 +160,7 @@ static const uint8_t ducklings_notes[] = {
 /* happy birthday */
 static const uint8_t birthday_notes[] = {
     G3,3, G3,1, A3,4, G3,4, C4,4, B3,8,  G3,3, G3,1, A3,4, G3,4, D4,4, C4,8,
-    G3,3, G3,1, G4,4, E4,4, C4,4, B3,4, A3,8,  F4,3, F4,1, E4,4, C4,4, D4,4, C4,12,
+    G3,3, G3,1, G4,4, E4,4, C4,4, B3,4, A3,8,  F4,3, F4,1, E4,4, C4,4, D4,4, C4,8,
 };
 
 #define SONG(name, ms, notes) {name, ms, sizeof notes / 2u, notes}
@@ -167,6 +174,7 @@ const Song songs[SONG_COUNT] = {
     SONG("Z'Basel an mym Rhy", 125, basel_notes),
     SONG("Glaine Zottelbär", 125, bear_notes),
     SONG("Rite, rite, Rössli", 150, ride_notes),
+    SONG("Hans im Schnäggeloch", 125, hans_notes),
     SONG("Det äne am Bergli", 125, goat_notes),
     SONG("Es Buurebüebli", 95, farmer_notes),
     SONG("Vo Luzern gäge Wäggis", 150, boat_notes),

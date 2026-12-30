@@ -394,7 +394,7 @@ expect friends 0
 wait 1500
 turn K3 3
 expect silly 12
-# Silly all the way: googly eyes, confetti, a paper-doll turn and a robot voice.
+# Silly all the way: googly eyes and a robot voice.
 turn K3 22
 expect silly 100
 wait 2000
@@ -585,6 +585,9 @@ shot song_17.png
 turn SELECT 1
 wait 400
 shot song_18.png
+turn SELECT 1
+wait 400
+shot song_19.png
 turn SELECT 1
 expect song 0
 tap REC
@@ -800,7 +803,7 @@ expect teach_on 0
 expect copycat 1
 expect copy_len 2
 expect copy_rig 0
-expect saying 93
+expect saying 94
 wait 1450
 expect lit_keys 1
 shot copycat_show.png
@@ -836,7 +839,7 @@ tap REC
 expect teach_on 0
 expect clean 1
 
-# A light runs out from each key, and a visitor drops in now and then.
+# A light runs out from each key.
 wait 2000
 key 13 down 100 0
 wait 90
@@ -846,7 +849,7 @@ wait 1000
 expect lit_keys 0
 expect canvas_cuts 0
 
-# A finger that wavers on a held key does not redraw the screen: only the 8 pictures a second do.
+# A finger that wavers on a held key does not redraw the screen.
 turn PRESET -1
 wait 6000
 key 7 down 100 40
@@ -952,6 +955,207 @@ key 7 down 100 40
 wait 20
 key 7 down 100 44
 wait 20
-expect redraws <11
+expect redraws <6
 key 7 up
 expect canvas_cuts 0
+
+# The pictures hold still: in every box, notes, toy buttons and a party change nothing on the screen.
+turn K1 -7
+expect night 10
+wait 3000
+turn PRESET 1
+wait 3000
+expect changes >0
+key 7 down
+wait 400
+expect voices >0
+key 7 up
+tap FX
+tap LFO
+tapkey 9 100
+tapkey 11 100
+tapkey 12 100
+tapkey 14 100
+tapkey 7 100
+tapkey 9 100
+expect party 1
+wait 3000
+expect changes 0
+turn PRESET 1
+wait 3000
+expect changes >0
+key 7 down
+wait 400
+expect voices >0
+key 7 up
+tap FX
+tap LFO
+tapkey 9 100
+tapkey 11 100
+tapkey 12 100
+tapkey 14 100
+tapkey 7 100
+tapkey 9 100
+expect party 1
+wait 3000
+expect changes 0
+turn PRESET 1
+wait 3000
+expect changes >0
+key 7 down
+wait 400
+expect voices >0
+key 7 up
+tap FX
+tap LFO
+tapkey 9 100
+tapkey 11 100
+tapkey 12 100
+tapkey 14 100
+tapkey 7 100
+tapkey 9 100
+expect party 1
+wait 3000
+expect changes 0
+turn PRESET 1
+wait 3000
+expect changes >0
+key 7 down
+wait 400
+expect voices >0
+key 7 up
+tap FX
+tap LFO
+tapkey 9 100
+tapkey 11 100
+tapkey 12 100
+tapkey 14 100
+tapkey 7 100
+tapkey 9 100
+expect party 1
+wait 3000
+expect changes 0
+turn PRESET 1
+wait 3000
+expect changes >0
+key 7 down
+wait 400
+expect voices >0
+key 7 up
+tap FX
+tap LFO
+tapkey 9 100
+tapkey 11 100
+tapkey 12 100
+tapkey 14 100
+tapkey 7 100
+tapkey 9 100
+expect party 1
+wait 3000
+expect changes 0
+turn PRESET 1
+wait 3000
+expect changes >0
+key 7 down
+wait 400
+expect voices >0
+key 7 up
+tap FX
+tap LFO
+tapkey 9 100
+tapkey 11 100
+tapkey 12 100
+tapkey 14 100
+tapkey 7 100
+tapkey 9 100
+expect party 1
+wait 3000
+expect changes 0
+turn PRESET 1
+wait 3000
+expect changes >0
+key 7 down
+wait 400
+expect voices >0
+key 7 up
+tap FX
+tap LFO
+tapkey 9 100
+tapkey 11 100
+tapkey 12 100
+tapkey 14 100
+tapkey 7 100
+tapkey 9 100
+expect party 1
+wait 3000
+expect changes 0
+turn PRESET 1
+wait 3000
+expect changes >0
+key 7 down
+wait 400
+expect voices >0
+key 7 up
+tap FX
+tap LFO
+tapkey 9 100
+tapkey 11 100
+tapkey 12 100
+tapkey 14 100
+tapkey 7 100
+tapkey 9 100
+expect party 1
+wait 3000
+expect changes 0
+turn PRESET 1
+wait 3000
+expect changes >0
+key 7 down
+wait 400
+expect voices >0
+key 7 up
+tap FX
+tap LFO
+tapkey 9 100
+tapkey 11 100
+tapkey 12 100
+tapkey 14 100
+tapkey 7 100
+tapkey 9 100
+expect party 1
+wait 3000
+expect changes 0
+# Rain and snow still move.
+turn K1 1
+wait 3000
+expect changes >10
+turn K1 1
+wait 3000
+expect changes >10
+turn K1 -2
+wait 3000
+
+# A song goes round and round, with no fanfare and no party between, until PLAY stops it, also without one.
+turn SELECT -3
+expect song 0
+wait 4000
+tap PLAY
+wait 500
+expect loops 0
+expect changes >0
+wait 14500
+expect loops 0
+wait 1500
+expect loops 1
+expect playing 1
+expect toys 0
+expect party 0
+expect changes 0
+expect clean 1
+wait 16000
+expect loops 2
+tap PLAY
+wait 200
+expect playing 0
+expect toys 0
+expect party 0

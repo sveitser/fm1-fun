@@ -12,14 +12,14 @@ static unsigned tune_count, tune_pos;
 static uint32_t tune_clock, tune_heard;
 static int32_t tune_time, tune_off[NKEYS];
 static int tune_kind, tune_idx;
-volatile int tune_playing, tune_done;
+volatile int tune_playing;
 volatile uint32_t tune_lit;
 
 static void tune_reset(void)
 {
     tune_count = tune_pos = 0;
     tune_clock = tune_heard = 0;
-    tune_playing = tune_done = 0;
+    tune_playing = 0;
     tune_lit = 0;
     memset(tune_off, 0, sizeof tune_off);
 }
@@ -72,7 +72,6 @@ int tune_start(int kind, int idx)
     tune_set_source(kind, idx);
     tune_time = -TUNE_LEAD;
     tune_pos = 0;
-    tune_done = 0;
     tune_playing = 1;
     return 1;
 }
@@ -116,7 +115,5 @@ static void tune_tick(unsigned frames)
     }
     if (tune_pos >= tune_count && !ringing) {
         tune_playing = 0;
-        tune_done = 1;
-        toy_start(TOY_TADA);
     }
 }

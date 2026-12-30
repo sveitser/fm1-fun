@@ -174,6 +174,7 @@ volatile uint32_t note_serial;
 
 /* The song player runs on the audio clock. */
 volatile int song_playing;
+volatile unsigned song_loops;            /* times round, for the tests */
 volatile unsigned song_index, song_pos;
 volatile uint8_t song_fx;
 static uint32_t song_samples_left, song_gate_left;
@@ -2266,12 +2267,8 @@ static void song_tick(unsigned frames)
     if (FX(BACK)) {                   /* backwards, round past the start if he keeps holding */
         song_pos = (song_pos ? song_pos : songs[song_index].count) - 1u;
     } else if (++song_pos >= songs[song_index].count) {
-        song_playing = 0;
-        song_pos = 0;
-        song_bend = tape = 1.0f;
-        sound_note_off(SONG_OWNER);
-        toy_start(TOY_TADA);
-        return;
+        song_pos = 0;                 /* round again, in time, until PLAY stops it */
+        ++song_loops;
     }
     song_trigger();
 }
@@ -2292,7 +2289,7 @@ void song_set_source(int kind, int idx)
 void song_start(int kind, int idx)
 {
     song_set_source(kind, idx);
-    song_pos = 0;
+    song_pos = song_loops = 0;
     song_playing = 1;
     song_trigger();
 }

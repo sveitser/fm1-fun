@@ -1,13 +1,13 @@
 name = "wanjufang"
 title = "Wanjufang"
-id_prefix = "FM-1_783103"      # 7831 is Wanjufang, 03 its version: one higher for every build that is installed on an FM-1
+id_prefix = "FM-1_783104"      # 7831 is Wanjufang, 04 its version: one higher for every build that is installed on an FM-1
 usb_manufacturer = "fm1-fun"
 usb_product = "Wanjufang FM-1"
 usb_audio_in = true
 usb_audio_out = false
 usb_serial = true
 tagline = "Playroom in Mandarin, with dinosaurs"
-description = "玩具房: a Mandarin Chinese toy box for the FM-1, for children who cannot read yet. Every name is spoken and written in Chinese. Nine banks: 19 animals, 8 dinosaurs, 9 vehicles, 12 instruments, 8 drum kits, 6 sea creatures, 6 space friends, 6 monsters and Basel Fasnacht. Every key makes a paper cut-out creature move and sing, PLAY plays 19 Chinese, Swiss and German children's songs while the key lights teach the tune, toy buttons held tear the song up, and nothing can be saved or broken. An unofficial fork of Playroom by Brian Greenbaum."
+description = "玩具房: a Mandarin Chinese toy box for the FM-1, for children who cannot read yet. Every name is spoken and written in Chinese. Nine banks: 19 animals, 8 dinosaurs, 9 vehicles, 12 instruments, 8 drum kits, 6 sea creatures, 6 space friends, 6 monsters and Basel Fasnacht. Every key makes a paper cut-out creature sing while its picture holds still, PLAY loops 20 Chinese, Swiss and German children's songs while the key lights teach the tune, toy buttons held tear the song up, and nothing can be saved or broken. An unofficial fork of Playroom by Brian Greenbaum."
 tags = ["synth"]
 author = "sveitser (fork of Playroom by Brian Greenbaum)"
 licence = "MIT"

@@ -3,9 +3,6 @@
 static const char *const space_names[SPACE_COUNT] = {
     "外星人", "机器人", "飞碟", "宇航员", "星球", "流星",
 };
-static const char *const space_words[SPACE_COUNT] = {
-    "哔噗！", "滴嘟！", "呜咿！", "地球你好！", "嗡！", "嗖！",
-};
 
 static void space_face(const Xf *t, float x, float y, float r, const Pose *p)
 {
