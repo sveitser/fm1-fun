@@ -43,6 +43,8 @@ const check = (ok, what) => { console.log(ok ? "  ok" : "FAIL", what); if (!ok) 
     await page.waitForFunction(() => /\d/.test(document.getElementById("package").textContent) || document.getElementById("error").textContent, null, { timeout: 10000 });
     const trouble = (await page.textContent("#error")).trim();
     check(!trouble || /MIDI/.test(trouble), "the installer accepts the firmware: " + (await page.textContent("#package")).trim());
+    const version = /^id_prefix = "FM-1_7831(\d\d)"/m.exec(fs.readFileSync(path.join(__dirname, "../app/fm1.toml"), "utf8"))[1];
+    check((await page.textContent("#package")).includes(`version ${Number(version)} `), "the installer says which version it holds");
     check(!errors.length, "no script errors " + errors.join("; "));
     check(!missing.length, "nothing missing " + missing.join(" "));
   } finally { await browser.close(); server.close(); }

@@ -25,6 +25,7 @@ def main():
         path = site / name.lstrip("/")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(body)
+    shutil.copy(Path(__file__).with_name("serve_site.py"), site / "serve.py")
     count = sum(1 for p in site.rglob("*") if p.is_file())
     print(f"site     {site.relative_to(PROJECT_DIR)}/  {count} files")
 

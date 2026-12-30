@@ -5,6 +5,12 @@ const firmwareUrl = "../firmware/wanjufang.fwsc";
 let access, firmware, Updater, pairs, selected;
 let working = false, writing = false;
 
+// FM-1_7831 is Wanjufang; the two digits after it are the version. The first two builds were both FM-1_783100.
+function versionOf(product) {
+  const digits = /^FM-1_7831(\d\d)/.exec(product)?.[1];
+  return digits === undefined ? "" : digits === "00" ? "version 1 or 2" : `version ${Number(digits)}`;
+}
+
 function say(message) {
   error.textContent = "";
   if (status.textContent !== message) status.textContent = message;
@@ -60,7 +66,7 @@ async function identify() {
     checkDevice(identity);
     selected = { pair, identity };
     install.disabled = false;
-    say(`Found ${identity.text}. Keep USB connected until installation finishes.`);
+    say(`Found ${identity.text}${versionOf(identity.text) && `, Wanjufang ${versionOf(identity.text)}`}. Keep USB connected until installation finishes.`);
   } catch (e) {
     fail(e.message);
   } finally {
@@ -147,7 +153,7 @@ install.addEventListener("click", async () => {
       await flash(selected);
     }
     progress.value = 100;
-    say(`Wanjufang is installed. The FM-1 restarted as ${firmware.product}.`);
+    say(`Wanjufang ${versionOf(firmware.product)} is installed. The FM-1 restarted as ${firmware.product}.`);
   } catch (e) {
     progress.hidden = true;
     fail(e.message);
@@ -165,7 +171,7 @@ window.addEventListener("beforeunload", (event) => {
 
 async function prepare() {
   try {
-    const response = await fetch(firmwareUrl);
+    const response = await fetch(firmwareUrl, { cache: "no-store" });
     if (!response.ok) throw new Error("No Wanjufang firmware package found. Build app/build/wanjufang.fwsc and restart the preview.");
     const raw = new Uint8Array(await response.arrayBuffer());
     const modules = await Promise.all([import("./fm1pkg.js"), import("./fm1ota.js"), import("./fm1ports.js")])
@@ -180,7 +186,7 @@ async function prepare() {
     Updater = ota.Updater;
     isStockLoader = ota.IS_MVAVE_LOADER;
     pairs = ports.pairs;
-    byId("package").textContent = `Firmware ready · ${product}`;
+    byId("package").textContent = `Ready to install: ${versionOf(product)} · ${product}`;
     byId("download").hidden = false;
     if (!navigator.requestMIDIAccess) {
       fail("USB MIDI is unavailable in this browser. Open this same address in Chrome or Edge to install.");

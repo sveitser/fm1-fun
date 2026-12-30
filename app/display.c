@@ -1219,6 +1219,16 @@ static unsigned put_num(char *b, unsigned n, uint32_t v)
 
 static uint32_t redraws;                /* pictures drawn, for the tests */
 
+#ifndef FELUCCA_ID
+#if defined(PLAT_HOST) && !defined(PLAT_WEB)
+#define FELUCCA_ID "FM-1_78310000"      /* the test build has no package, so no version */
+#else
+#error "tools/build.py gives the firmware its identity"
+#endif
+#endif
+_Static_assert(sizeof FELUCCA_ID > 11u, "id_prefix in fm1.toml: FM-1_7831 and the version in two digits");
+#define VERSION_MS 6000u
+
 static void display_frame(void)
 {
     uint32_t now = plat_ms();
@@ -1250,6 +1260,15 @@ static void display_frame(void)
     effects(now, t);
     visitor_layer(now, t);
     cards(now);
+    if (now < VERSION_MS) {           /* just switched on: which version this is, the two digits after FM-1_7831 */
+        static const char id[] = FELUCCA_ID;
+        char line[4] = "v";
+        unsigned n = put_num(line, 1, (uint32_t)(id[9] - '0') * 10u + (uint32_t)(id[10] - '0'));
+        line[n] = 0;
+        Xf screen = xf(0, 0, 1, 1, 0);
+        rounded(&screen, 92, 200, 56, 32, 12, C_DARK, 0);
+        text_center(120, 216, &FONT_B, line, C_LIGHT);
+    }
     if (show_load) {                  /* the engine's load now and its peak in the last two seconds, and dropouts */
         static uint32_t peak_at;
         static unsigned shown_peak;

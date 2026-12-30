@@ -68,8 +68,13 @@ Start a song with PLAY, then hold a button. Let go, and the song carries on. Two
 You need a computer with Chrome or Edge, Python 3 for the little local web server, and a USB cable that carries data.
 
 1. Open the newest green run on the [Actions page](https://github.com/sveitser/fm1-fun/actions/workflows/build.yml) and download `simulator` at the bottom. It holds the simulator, the installer and the firmware. Unzip it.
-2. In that folder run `python3 -m http.server 8820`, then open <http://localhost:8820/install/> in Chrome or Edge.
+2. In that folder run `python3 serve.py`, then open <http://localhost:8821/install/> in Chrome or Edge. The page says which version it holds.
 3. Charge the FM-1, switch it on and connect it. Press Connect, allow MIDI, and press Install. **Do not unplug it while it writes.** It restarts by itself.
+
+**Which version is on the FM-1?** For the first six seconds after it is switched on, the screen shows it at the bottom:
+`v3`. No number means version 1 or 2. If the number stays the same after an update, an older download is still being
+served: stop it, and start `serve.py` in the new folder. (`python3 -m http.server` lets the browser keep the old
+firmware and install it again.)
 
 The `wanjufang` download is the firmware file alone (`wanjufang.fwsc`), for fm1-base's `fm1_install.py`. M-VAVE's
 M-UPGRADE program does not take it: version 3.11 wants a three-digit version number, and says "Invalid OTA firmware".
@@ -104,6 +109,7 @@ The firmware build needs the JieLi tools once: `.deps/fm1-base/tools/setup_toolc
 - **Use your own voice.** Save a recording as `sounds/voice/<bank>/<name>.wav` (or `.m4a`, `.mp3`) beside the
   `.flac` it replaces, then run `python3 tools/make_voice.py`. It needs ffmpeg and numpy.
 - **Change a word on the screen.** Edit it in `app/`, then run `python3 tools/make_zh_font.py` with a Noto Sans SC ExtraBold font file.
+- **Give it a version.** `id_prefix` in `app/fm1.toml`: the two digits after `7831`.
 - **Change a roar.** `tools/make_roars.py`.
 - **Change a drawing.** `app/side.c` (animals and dinosaurs), `app/fasnacht.c`, `app/songpics.c`.
 - **Change a song.** `app/songs.c`; its picture is in `app/songpics.c`.
