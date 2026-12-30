@@ -3,7 +3,7 @@
 #include "plat.h"
 
 #define APP_NAME "WANJUFANG"
-#define APP_SPLASH_RGB RGB(246, 215, 167)
+#define APP_SPLASH_RGB RGB(238, 216, 183)      /* the paper's colour at 70 % (paper.c's COLOUR_FIRST) */
 #define APP_BLOCK 256u
 #define APP_CANVAS_PX (240u * 240u)
 #define APP_FONT_CACHE 6144u
@@ -12,7 +12,7 @@
 /* A grown-up ceiling: MASTER's top reaches about 70 % of the platform's full level. */
 #define APP_GAIN(m) ((uint32_t)(((m) * (m)) >> 12) * 7u / 10u)
 
-/* Nothing a child does is saved. The settings object stays reserved for a later grown-up corner. */
+/* Nothing a child does is saved. The settings object holds the grown-ups' one: how colourful the screen is. */
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xCC000u, 0xDC000u}
 

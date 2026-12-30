@@ -260,7 +260,7 @@ static void cards(uint32_t now)
     if (meter_label && ma < 1.1f) {
         Xf screen = xf(0, 0, 1, 1, 0);
         rounded(&screen, 16, 8, 208, 34, 17, C_LIGHT, 1);
-        zh_text(30, 17, &FONT_S, meter_label, paper_rgb[C_DARK]);
+        zh_text(30, 17, &FONT_S, meter_label, paper_ink(C_DARK));
         for (unsigned i = 0; i < 10; ++i)
             circle(&screen, 104.0f + (float)i * 11.0f, 25, 4, (unsigned)meter_value >= i * 10u + 5u ? C_ORANGE : C_CREAM, 0);
     }
@@ -711,7 +711,7 @@ static void present_display(void)
 
 void app_splash(void)
 {
-    lcd_fill(0, 0, SCREEN_W, SCREEN_H, RGB(246, 215, 167));
+    lcd_fill(0, 0, SCREEN_W, SCREEN_H, APP_SPLASH_RGB);
 }
 
 static void display_reset(void)
@@ -795,6 +795,16 @@ static void display_frame(void)
         Xf screen = xf(0, 0, 1, 1, 0);
         rounded(&screen, 6, 206, 228, 26, 8, C_DARK, 0);
         text_center(120, 212, &FONT_S, line, C_LIGHT);
+    }
+    if (grown_up) {
+        char line[40];
+        unsigned n = put_text(line, 0, "COLOUR ");
+        n = put_num(line, n, colour);
+        n = put_text(line, n, "%");
+        line[n] = 0;
+        Xf screen = xf(0, 0, 1, 1, 0);
+        rounded(&screen, 40, 100, 160, 40, 10, C_DARK, 0);
+        text_center(120, 120, &FONT_B, line, C_LIGHT);
     }
     present_display();
 }

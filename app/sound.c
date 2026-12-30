@@ -174,6 +174,7 @@ volatile uint32_t note_serial;
 
 /* The song player runs on the audio clock. */
 volatile int song_playing;
+volatile int8_t twist[TWISTS];
 volatile unsigned song_loops;            /* times round, for the tests */
 volatile unsigned song_index, song_pos;
 volatile uint8_t song_fx;
@@ -2425,6 +2426,104 @@ static float mix_ahead[APP_BLOCK];
 #define REST_AFTER (2u * ECHO_SIZE * 4u)
 #define REST_LEVEL .000001f
 
+/* The twists, for the whole mix, before the voice that says the names. Right of the middle, and left of it:
+     KNOB1  bends everything up to an octave up          down, and chords, friends and echoes go out of tune with it
+     KNOB2  drives it into fuzz                          crushes it to a few coarse, slow steps
+     KNOB3  sweeps up until only the thin top is left    down until it is under a blanket, both with a ring to it
+     KNOB4  chops it, faster and faster                  a robot's ring modulator
+   They glide, so a turn swoops, and so does letting go. */
+static float tw[TWISTS];
+static struct { float lp, bp, held, loud; } tw_ch[2];
+static float tw_chop, tw_ring, tw_gate = 1.0f;
+static unsigned tw_hold;
+
+static int twist_glide(unsigned frames)
+{
+    float k = fm_minf(1.0f, (float)frames * INV_RATE * 16.0f);
+    int on = 0;
+    for (unsigned i = 0; i < TWISTS; ++i) {
+        tw[i] += ((float)twist[i] * (1.0f / TWIST_MAX) - tw[i]) * k;
+        if (!twist[i] && fm_fabsf(tw[i]) < .004f)
+            tw[i] = 0;
+        on |= i != TWIST_BEND && tw[i] != 0;
+    }
+    if (tw[TWIST_SWEEP] == 0)
+        for (unsigned c = 0; c < 2; ++c)
+            tw_ch[c].lp = tw_ch[c].bp = 0;
+    if (tw[TWIST_CHOP] <= 0) {
+        tw_gate = 1.0f;
+        tw_chop = 0;
+    }
+    if (tw[TWIST_DRIVE] >= 0) {
+        tw_hold = 0;
+        tw_ch[0].loud = tw_ch[1].loud = 1e-6f;
+    }
+    return on;
+}
+
+/* what one block needs, worked out once */
+typedef struct { float fuzz, fuzz_wet, fuzz_out, steps, unstep, crush_wet, F, sweep_wet, chop, ring, ring_wet; unsigned hold; int high; } Twist;
+
+static void twist_block(Twist *w)
+{
+    float d = tw[TWIST_DRIVE], s = tw[TWIST_SWEEP], c = tw[TWIST_CHOP];
+    *w = (Twist){.fuzz = d > 0 ? 3.0f + 60.0f * d * d : 0, .fuzz_wet = fm_minf(1.0f, d * 4.0f), .fuzz_out = .2f - .11f * d, .steps = 1.0f};
+    if (d < 0) {
+        w->steps = 16.0f * fm_exp2f(2.6f * d);
+        w->hold = 1u + (unsigned)(-d * 23.0f);
+        w->crush_wet = fm_minf(1.0f, -d * 4.0f);
+    }
+    w->unstep = 1.0f / w->steps;
+    w->high = s > 0;
+    w->F = 6.2831853f * INV_RATE * (s > 0 ? 200.0f * fm_exp2f(3.2f * s) : 5000.0f * fm_exp2f(3.4f * s));
+    w->sweep_wet = fm_minf(.72f, fm_fabsf(s) * 4.0f);             /* never all of it: no knob makes silence */
+    w->chop = c > 0 ? (3.0f + 15.0f * c) * INV_RATE : 0;
+    w->ring = c < 0 ? 30.0f * fm_exp2f(-4.3f * c) * INV_RATE : 0;
+    w->ring_wet = fm_minf(1.0f, -c * 3.0f);
+}
+
+static inline __attribute__((always_inline)) float twist_sample(const Twist *w, unsigned c, float x)
+{
+    if (w->fuzz > 0) {
+        float y = x * w->fuzz;
+        x += (y / (1.0f + fm_fabsf(y)) * w->fuzz_out - x) * w->fuzz_wet;
+    } else if (w->hold) {
+        float a = fm_fabsf(x);                /* the steps are cut from how loud it is now, so that quiet sounds stay */
+        tw_ch[c].loud = a > tw_ch[c].loud ? a : tw_ch[c].loud * .9998f + 1e-7f;
+        if (!tw_hold) {
+            float in = x / tw_ch[c].loud * w->steps;
+            tw_ch[c].held = (float)(int32_t)(in + (in < 0 ? -.5f : .5f)) * w->unstep * tw_ch[c].loud;
+        }
+        x += (tw_ch[c].held - x) * w->crush_wet;
+    }
+    if (w->sweep_wet > 0) {
+        tw_ch[c].lp += w->F * tw_ch[c].bp;
+        float hp = x - tw_ch[c].lp - .4f * tw_ch[c].bp;
+        tw_ch[c].bp += w->F * hp;
+        x += ((w->high ? hp : tw_ch[c].lp) - x) * w->sweep_wet;
+        x *= 1.0f + .6f * w->sweep_wet;
+    }
+    if (w->ring > 0)
+        x += (x * fast_sin_turns_i(tw_ring) * 1.4f - x) * w->ring_wet;
+    return x * tw_gate;
+}
+
+/* once per sample, for both sides */
+static inline __attribute__((always_inline)) void twist_step(const Twist *w)
+{
+    if (w->hold && ++tw_hold >= w->hold)
+        tw_hold = 0;
+    if (w->ring > 0) {
+        tw_ring += w->ring;
+        if (tw_ring >= 1.0f) tw_ring -= 1.0f;
+    }
+    if (w->chop > 0) {
+        tw_chop += w->chop;
+        if (tw_chop >= 1.0f) tw_chop -= 1.0f;
+        tw_gate += ((tw_chop < .5f ? 1.0f : 0.0f) - tw_gate) * .02f;     /* about a millisecond: no clicks */
+    }
+}
+
 void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
 {
     cpu_load = plat_cpu_pct();
@@ -2520,6 +2619,13 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
     if (wind_t > 100.0f) wind_t -= 100.0f;                         /* both gusts fit a whole number of times */
     float wind = .5f + .3f * fast_sin_turns_i(wind_t * .23f) + .2f * fast_sin_turns_i(wind_t * .61f);
 
+    int twisted = twist_glide(frames);
+    Twist twists;
+    if (twisted)
+        twist_block(&twists);
+    float bend = tw[TWIST_BEND], astray = fm_fabsf(bend) * (.35f / 12.0f);
+    float bend_even = bend != 0 ? fm_exp2f(bend + astray) : 1.0f, bend_odd = bend != 0 ? fm_exp2f(bend - astray) : 1.0f;
+
     int any_odd = 0, any_even = 0;
     for (unsigned i = 0; i < VOICE_COUNT; ++i) {
         if (!voices[i].on)
@@ -2536,7 +2642,8 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
         }
         if (voices[i].owner == SONG_OWNER || (voices[i].owner >= FRIEND_OWNER && ((voices[i].owner - FRIEND_OWNER) & 31u) == 31u))
             vv *= song_bend;
-        voices[i].block_vib = vv;
+        vv *= i & 1u ? bend_odd : bend_even;
+        voices[i].block_vib = fm_minf(vv, 6.0f);
         if (i & 1u) any_odd = 1;
         else any_even = 1;
     }
@@ -2854,6 +2961,12 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
             }
             yl = crunch_l;
             yr = crunch_r;
+        }
+
+        if (twisted) {
+            yl = twist_sample(&twists, 0, yl);
+            if (st) yr = twist_sample(&twists, 1, yr);
+            twist_step(&twists);
         }
 
         /* Spoken names: duck music gently while speaking. */

@@ -48,6 +48,11 @@ SETUPS = {
     'oct+2': ['tap OCT+', 'tap OCT+'],
     'torn up': [],                  # a song, with each toy button that tears it up held in turn
 }
+TWISTS = {'bend up': 'K1 10', 'bend down': 'K1 -10', 'fuzz': 'K2 10', 'crush': 'K2 -10', 'sweep up': 'K3 10', 'sweep down': 'K3 -10'}
+for name, turn in TWISTS.items():   # a button held, and a knob turned
+    SETUPS[name] = ['press REC', 'turn ' + turn]
+SETUPS['twist all up'] = ['press REC'] + [f'turn K{k} 10' for k in (1, 2, 3, 4)]
+SETUPS['twist all down'] = ['press REC'] + [f'turn K{k} -10' for k in (1, 2, 3, 4)]
 SONG_SETUPS = ('plain', 'friends4', 'chords', 'echo100', 'torn up')
 TEAR = ['FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'SAVE', 'SEQ']
 RUN = [7, 9, 11, 12, 14, 19, 21, 23, 26, 0, 2, 4]

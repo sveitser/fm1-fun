@@ -32,7 +32,8 @@ GUIDE = """<section class="help" aria-label="What to try">
   <div><h2>Tear it up</h2><ul>
     <li>Hold one of these while a song plays:</li>
     <li><b>FX</b> sticks, <b>SEL</b> races, <b>ENV</b> slows to a stop, <b>LFO</b> wobbles.</li>
-    <li><b>EDIT</b> shuffles, <b>SAVE</b> runs backwards, <b>SEQ</b> crackles.</li></ul></div>
+    <li><b>EDIT</b> shuffles, <b>SAVE</b> runs backwards, <b>SEQ</b> crackles.</li>
+    <li>Keep holding and turn <b>KNOB1 to 4</b>: bend, fuzz, sweep, chop.</li></ul></div>
 </section>
 """
 EDITS = (

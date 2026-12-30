@@ -63,6 +63,10 @@ extern volatile uint8_t knob_snow;          /* how hard it snows when the weathe
 extern volatile uint8_t active_pressure;   /* 0..127 max pressure on held keys */
 
 /* The song player runs on the audio clock. */
+/* Twists: each knob's clicks either way while a button is held, 0 for none (sound.c's twist_block says what they do) */
+enum { TWIST_BEND, TWIST_DRIVE, TWIST_SWEEP, TWIST_CHOP, TWISTS };
+#define TWIST_MAX 10
+extern volatile int8_t twist[TWISTS];
 extern volatile int song_playing;
 extern volatile unsigned song_loops;
 extern volatile unsigned song_index, song_pos;

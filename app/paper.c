@@ -65,10 +65,29 @@ static float jitter(uint32_t seed)
 
 static uint8_t sky_time = 255;
 
+/* How much colour the screen shows, 0 (grey) to 100: a grown-up's setting (app.c), saved, so the screen need not shout */
+#define COLOUR_FIRST 70u
+static uint8_t colour = COLOUR_FIRST;
+
+static uint16_t muted(int r, int g, int b)
+{
+    int y = (77 * r + 150 * g + 29 * b) >> 8;
+    r = y + (r - y) * (int)colour / 100;
+    g = y + (g - y) * (int)colour / 100;
+    b = y + (b - y) * (int)colour / 100;
+    return RGB((uint8_t)r, (uint8_t)g, (uint8_t)b);
+}
+
+static uint16_t paper_ink(int c)
+{
+    unsigned v = paper_rgb[c], r = v >> 11, g = v >> 5 & 63u, b = v & 31u;
+    return muted((int)(r << 3 | r >> 2), (int)(g << 2 | g >> 4), (int)(b << 3 | b >> 2));
+}
+
 static void paper_palette(void)
 {
     for (unsigned i = 0; i < C_COUNT; ++i)
-        ink_swapped[i] = swap16(paper_rgb[i]);
+        ink_swapped[i] = swap16(paper_ink((int)i));
     sky_time = 255;
 }
 
@@ -109,15 +128,15 @@ static void set_daylight(int knob)
             c[k] += (float)weather_rgb[i][k] * wx_w[i];
     for (unsigned k = 0; k < 3; ++k)                 /* heavy snow darkens the sky, a blizzard more */
         c[k] *= 1.0f - (sky_snow > 2u ? .42f : sky_snow > 1u ? .2f : 0) * wx_w[WX_SNOW];
-    day_bg = swap16(RGB((uint8_t)(c[0] + .5f), (uint8_t)(c[1] + .5f), (uint8_t)(c[2] + .5f)));
-    day_gr = swap16(RGB((uint8_t)(c[3] + .5f), (uint8_t)(c[4] + .5f), (uint8_t)(c[5] + .5f)));
-    day_sh = swap16(RGB((uint8_t)(c[6] + .5f), (uint8_t)(c[7] + .5f), (uint8_t)(c[8] + .5f)));
+    day_bg = swap16(muted((int)(c[0] + .5f), (int)(c[1] + .5f), (int)(c[2] + .5f)));
+    day_gr = swap16(muted((int)(c[3] + .5f), (int)(c[4] + .5f), (int)(c[5] + .5f)));
+    day_sh = swap16(muted((int)(c[6] + .5f), (int)(c[7] + .5f), (int)(c[8] + .5f)));
     float w[6] = {0};
     for (unsigned i = 0; i < WX_COUNT; ++i)
         for (unsigned k = 0; k < 6; ++k)
             w[k] += (float)sea_rgb[i][k] * wx_w[i];
-    day_sea = swap16(RGB((uint8_t)(w[0] + .5f), (uint8_t)(w[1] + .5f), (uint8_t)(w[2] + .5f)));
-    day_seal = swap16(RGB((uint8_t)(w[3] + .5f), (uint8_t)(w[4] + .5f), (uint8_t)(w[5] + .5f)));
+    day_sea = swap16(muted((int)(w[0] + .5f), (int)(w[1] + .5f), (int)(w[2] + .5f)));
+    day_seal = swap16(muted((int)(w[3] + .5f), (int)(w[4] + .5f), (int)(w[5] + .5f)));
     night_mode = wx_w[WX_NIGHT] > .5f;
 }
 
@@ -372,7 +391,7 @@ static void zh_text(int x, int y, const felucca_font_t *f, const char *s, uint16
 
 static void text_center(int cx, int cy, const felucca_font_t *font, const char *s, int color)
 {
-    zh_text(cx - zh_w(font, s) / 2, cy - font->h / 2, font, s, paper_rgb[color]);
+    zh_text(cx - zh_w(font, s) / 2, cy - font->h / 2, font, s, paper_ink(color));
 }
 
 /* A speech bubble or banner: a cut-paper card with a word on it. */

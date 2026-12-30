@@ -1159,3 +1159,86 @@ wait 200
 expect playing 0
 expect toys 0
 expect party 0
+
+# Twists: hold a button right of the screen, and the four knobs tear at the sound; let go, and all is as it was.
+wait 2000
+tap PLAY
+wait 500
+press GLO
+turn K1 3
+turn K2 12
+turn K3 -4
+turn K4 2
+expect twist 3099602
+expect night 10
+expect friends 0
+expect silly 12
+expect echo 4
+expect playing 1
+wait 1000
+expect clean 1
+release GLO
+wait 50
+expect twist 0
+expect playing 1
+turn K4 -1
+expect echo 0
+# REC and ARP, held for a twist, do not also do their own thing.
+press REC
+turn K1 -2
+wait 1000
+expect copycat 0
+release REC
+wait 50
+expect teach_on 0
+press ARP
+turn K3 5
+release ARP
+wait 50
+expect chords 0
+tap PLAY
+wait 3000
+
+# The grown-ups' corner: both OCT buttons held for three seconds, then SELECT. Colour is saved, and a restart keeps it.
+expect colour 70
+turn SELECT 1
+expect song 1
+turn SELECT -1
+expect song 0
+press OCT-
+press OCT+
+turn SELECT 1
+expect colour 70
+expect song 1
+wait 3200
+expect grown_up 1
+expect octave 0
+shot colour_70.png
+expect store_writes 0
+turn SELECT -4
+expect colour 50
+expect song 1
+shot colour_50.png
+tap HOME
+expect show_load 1
+expect sleeping 0
+tap HOME
+expect show_load 0
+release OCT-
+release OCT+
+wait 50
+expect grown_up 0
+expect store_writes 1
+reboot
+wait 1500
+expect colour 50
+shot colour_boot.png
+# Held for less, or without a turn, nothing is written.
+press OCT-
+press OCT+
+wait 3200
+release OCT+
+release OCT-
+wait 50
+expect store_writes 1
+expect canvas_cuts 0

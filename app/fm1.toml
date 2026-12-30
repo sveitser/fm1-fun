@@ -1,6 +1,6 @@
 name = "wanjufang"
 title = "Wanjufang"
-id_prefix = "FM-1_783105"      # 7831 is Wanjufang, 05 its version: one higher for every build that is installed on an FM-1
+id_prefix = "FM-1_783106"      # 7831 is Wanjufang, 06 its version: one higher for every build that is installed on an FM-1
 usb_manufacturer = "fm1-fun"
 usb_product = "Wanjufang FM-1"
 usb_audio_in = true

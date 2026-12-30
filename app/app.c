@@ -19,7 +19,10 @@ static const uint8_t bank_sizes[BANK_COUNT] = {ANIMAL_COUNT, DINO_COUNT, VEH_COU
 #define PARTY_MS 2600u
 
 static uint8_t bank, items[BANK_COUNT], song;
-static int show_load;            /* the engine's load on screen (both OCT buttons held) */
+static int show_load;            /* the engine's load on screen (the grown-ups' corner) */
+#define GROWN_UP_MS 3000u
+static int grown_up;             /* both OCT buttons held long enough */
+static uint8_t saved_colour;
 static unsigned teach_pos;
 static int teach_on;                    /* REC: play along with the song SELECT shows */
 static int octave, chord_mode;          /* chord_mode: ARP makes every key play a chord */                     /* OCT- and OCT+: -2 .. +2 octaves for the panel keys */
@@ -91,6 +94,7 @@ static int on_drum_keys(void)
 }
 
 static void start_party(uint32_t now);
+static void load_settings(void);
 static void say_name(int clip);
 
 #include "display.c"
@@ -133,6 +137,8 @@ void app_init(void)
     ripple_cursor = 0;
     cc_state = CC_OFF;
     cc_lit = 0;
+    grown_up = 0;
+    load_settings();
     sound_reset();
     plat_cpu2_set(1);
 }
@@ -423,23 +429,70 @@ static void update_lights(uint32_t now, uint32_t buttons, uint32_t keys)
     }
 }
 
-/* a grown-up's check on the sound engine: hold both OCT buttons for two seconds to show (or hide) its load */
-static uint32_t both_oct_at;
+/* The grown-ups' corner: hold both OCT buttons for three seconds, keep holding, and turn SELECT for less or more colour
+   on the screen. It is saved when they let go. HOME, meanwhile, shows or hides the sound engine's load. */
+#define SETTINGS_MAGIC 0x574A4631u      /* "WJF1" */
+typedef struct { uint32_t magic; uint8_t colour, spare[3]; } Settings;
 
-static void load_check(uint32_t buttons, uint32_t now)
+static void load_settings(void)
 {
+    Settings s;
+    colour = saved_colour = COLOUR_FIRST;
+    if (plat_store_load(OBJ_SETTINGS, &s, sizeof s) == (int)sizeof s && s.magic == SETTINGS_MAGIC && s.colour <= 100u)
+        colour = saved_colour = s.colour;
+}
+
+static void grown_ups(uint32_t buttons, uint32_t now)
+{
+    static uint32_t since;
+    static int octave_before;
     uint32_t both = (1u << B_OCTDN) | (1u << B_OCTUP);
+    if (!(buttons & both))
+        octave_before = octave;
     if ((buttons & both) != both) {
-        both_oct_at = 0;
-        return;
-    }
-    if (!both_oct_at) {
-        both_oct_at = now ? now : 1u;
-    } else if (now - both_oct_at > 2000u && both_oct_at != 1u) {
-        show_load = !show_load;
-        both_oct_at = 1u;             /* once per hold */
+        since = 0;
+        if (grown_up && colour != saved_colour) {
+            Settings s = {.magic = SETTINGS_MAGIC, .colour = colour};
+            if (plat_store_save(OBJ_SETTINGS, &s, sizeof s) == 0)
+                saved_colour = colour;
+        }
+        if (grown_up)
+            frame_pending = 1;
+        grown_up = 0;
+    } else if (!since) {
+        since = now ? now : 1u;
+    } else if (!grown_up && now - since > GROWN_UP_MS) {
+        grown_up = 1;
+        octave = octave_before;       /* the two buttons were not about the octave */
         frame_pending = 1;
     }
+}
+
+/* Hold a button right of the screen and turn a knob: the knobs now twist the sound itself, up to TWIST_MAX clicks either
+   way, on top of what the button does. Letting go springs it all back. */
+#define TWIST_BUTTONS (1u << B_FX | 1u << B_SEL | 1u << B_ENV | 1u << B_LFO | 1u << B_EDIT | 1u << B_GLO | \
+                       1u << B_SAVE | 1u << B_ARP | 1u << B_SEQ | 1u << B_REC)
+
+static int twist_sound(uint32_t buttons, int *knob)
+{
+    static int twisting;
+    if (!(buttons & TWIST_BUTTONS)) {
+        twisting = 0;
+        for (unsigned i = 0; i < 4; ++i)
+            twist[i] = 0;
+        return 0;
+    }
+    if (!(knob[0] || knob[1] || knob[2] || knob[3]))
+        return 0;
+    for (unsigned i = 0; i < 4; ++i) {
+        twist[i] = (int8_t)clamp(twist[i] + knob[i], -TWIST_MAX, TWIST_MAX);
+        knob[i] = 0;
+    }
+    rec_down_at = 0;                  /* REC and ARP were held for this, not for what they do themselves */
+    if (!twisting && buttons & 1u << B_ARP)
+        chord_mode = !chord_mode;
+    twisting = 1;
+    return 1;
 }
 
 static void toggle_play_along(uint32_t now)
@@ -485,7 +538,7 @@ static void panel_input(void)
     touch_poll();
     uint32_t now = plat_ms();
     uint32_t buttons = plat_buttons();
-    load_check(buttons, now);
+    grown_ups(buttons, now);
     uint32_t pressed = buttons & ~panel_buttons;
     uint32_t keys = touch_keys();
     uint32_t changed = keys ^ panel_keys;
@@ -495,8 +548,17 @@ static void panel_input(void)
         knob[i] = plat_enc(EN_K1 + i);
     int turned = preset || algo || select || knob[0] || knob[1] || knob[2] || knob[3];
 
-    if (turned) {
+    if (turned)
         wake_up(now);
+    if (twist_sound(buttons, knob))
+        turned = preset || algo || select;
+    if (grown_up && select) {
+        colour = (uint8_t)clamp((int)colour + 5 * select, 0, 100);
+        paper_palette();
+        frame_pending = 1;
+        select = 0;
+    }
+    if (turned) {
         uint32_t lock = plat_lock();
         sound_click();
         plat_unlock(lock);
@@ -580,6 +642,9 @@ static void panel_input(void)
             stop_shows();
         } else if (i == B_OCTDN || i == B_OCTUP) {
             shift_octave(i == B_OCTUP ? 1 : -1, now);
+        } else if (i == B_HOME && grown_up) {
+            show_load = !show_load;
+            frame_pending = 1;
         } else if (i == B_ARP) {
             wake_up(now);
             chord_mode = !chord_mode;
@@ -717,6 +782,9 @@ int app_expect(const char *what, int *got)
         *got = 0;
     }
     else if (!strcmp(what, "tune")) *got = tune_playing;
+    else if (!strcmp(what, "colour")) *got = colour;
+    else if (!strcmp(what, "grown_up")) *got = grown_up;
+    else if (!strcmp(what, "twist")) *got = twist[0] * 1000000 + twist[1] * 10000 + twist[2] * 100 + twist[3];
     else if (!strcmp(what, "changes")) { *got = (int)changes; changes = 0; }
     else if (!strcmp(what, "loops")) *got = (int)song_loops;
     else if (!strcmp(what, "lit_keys")) *got = __builtin_popcount(previous_keys);
