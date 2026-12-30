@@ -172,6 +172,86 @@ wait 1500
 expect voices 0
 turn PRESET 1
 expect bank 4
+expect item 0
+# The analog synths: each sounds on a key, holds, opens up under pressure and lets go cleanly.
+expect item 0
+wait 2500
+shot synth_saw.png
+key 7 down 110
+wait 1500
+expect voices 1
+key 11 down 110
+wait 500
+expect voices 2
+expect clean 1
+key 7 up
+key 11 up
+wait 1500
+expect voices 0
+turn ALGO 1
+expect item 1
+wait 2500
+shot synth_acid.png
+key 7 down 110
+wait 1500
+expect voices 1
+key 11 down 110
+wait 500
+expect voices 2
+expect clean 1
+key 7 up
+key 11 up
+wait 1500
+expect voices 0
+turn ALGO 1
+expect item 2
+wait 2500
+shot synth_cloud.png
+key 7 down 110
+wait 1500
+expect voices 1
+key 11 down 110
+wait 500
+expect voices 2
+expect clean 1
+key 7 up
+key 11 up
+wait 2500
+expect voices 0
+turn ALGO 1
+expect item 3
+wait 2500
+shot synth_scream.png
+key 7 down 110
+wait 1500
+expect voices 1
+key 11 down 110
+wait 500
+expect voices 2
+expect clean 1
+key 7 up
+key 11 up
+wait 1500
+expect voices 0
+turn ALGO 1
+expect item 4
+wait 2500
+shot synth_jelly.png
+key 7 down 110
+wait 1500
+expect voices 1
+key 11 down 110
+wait 500
+expect voices 2
+expect clean 1
+key 7 up
+key 11 up
+wait 1500
+expect voices 0
+turn ALGO 1
+expect item 0
+turn PRESET 1
+expect bank 5
 # Only the lit drum keys play.
 wait 1500
 tapkey 0 100
@@ -181,7 +261,7 @@ tapkey 7 100
 wait 50
 expect voices 1
 turn PRESET 1
-expect bank 5
+expect bank 6
 # Under the sea: each one sounds on a key, and a held note lets go cleanly.
 wait 1500
 tapkey 7 100
@@ -229,7 +309,7 @@ expect item 0
 wait 3000
 expect voices 0
 turn PRESET 1
-expect bank 6
+expect bank 7
 # Outer space: each one sounds on a key, and a held note lets go cleanly.
 wait 1500
 tapkey 7 100
@@ -277,7 +357,7 @@ expect item 0
 wait 3000
 expect voices 0
 turn PRESET 1
-expect bank 7
+expect bank 8
 # Monsters: each one sounds on a key, and a held note lets go cleanly.
 wait 1500
 tapkey 7 100
@@ -326,7 +406,7 @@ wait 3000
 expect voices 0
 turn PRESET 1
 # Fasnacht: the piccolo, the Basel drum, the Guggemusig and the Waggis, one click left of the animals.
-expect bank 8
+expect bank 9
 expect item 0
 wait 1500
 key 7 down
@@ -1160,43 +1240,67 @@ expect playing 0
 expect toys 0
 expect party 0
 
-# Twists: hold a button right of the screen, and the four knobs tear at the sound; let go, and all is as it was.
+# GLO: silent, lit, and the four knobs are a synth. GLO again, and they are what they were.
 wait 2000
+turn K3 -25
+turn K4 -25
+expect synth 0
 tap PLAY
 wait 500
-press GLO
+tap GLO
+expect synth 1
+expect toys 0
+expect party 0
+expect detune 25
+expect feedback 30
+expect cutoff 55
+expect wobble 0
 turn K1 3
-turn K2 12
-turn K3 -4
+turn K2 -40
+turn K3 40
 turn K4 2
-expect twist 3099602
+expect detune 40
+expect feedback 0
+expect cutoff 100
+expect wobble 10
 expect night 10
 expect friends 0
-expect silly 12
-expect echo 4
+expect silly 0
+expect echo 0
 expect playing 1
+wait 3000
+expect changes >0
+turn K1 1
+turn K2 40
+turn K4 4
 wait 1000
 expect clean 1
-release GLO
-wait 50
-expect twist 0
-expect playing 1
-turn K4 -1
-expect echo 0
-# REC and ARP, held for a twist, do not also do their own thing.
-press REC
-turn K1 -2
-wait 1000
-expect copycat 0
-release REC
-wait 50
-expect teach_on 0
-press ARP
-turn K3 5
-release ARP
-wait 50
-expect chords 0
+expect changes 0
+tap GLO
+expect synth 0
+expect toys 0
+turn K3 1
+expect silly 4
+turn K3 -1
+wait 200
+tap GLO
+expect detune 45
+expect feedback 100
 tap PLAY
+# Even howling, it dies away and the FM-1 comes to rest.
+wait 20000
+expect playing 0
+expect resting 1
+expect clean 1
+# A nap puts it all back.
+tap HOME
+wait 200
+expect synth 0
+tap FX
+wait 200
+tap GLO
+expect feedback 30
+tap GLO
 wait 3000
 
 # The grown-ups' corner: both OCT buttons held for three seconds, then SELECT. Colour is saved, and a restart keeps it.
@@ -1241,4 +1345,48 @@ release OCT+
 release OCT-
 wait 50
 expect store_writes 1
+expect canvas_cuts 0
+
+# One click below grey is no picture at all: black, at the lowest backlight, also after a restart. The sound goes on.
+press OCT-
+press OCT+
+wait 3200
+turn SELECT -30
+expect colour 0
+expect screen_off 1
+expect backlight 16
+wait 200
+shot screen_off_card.png
+release OCT-
+release OCT+
+wait 200
+expect backlight 4
+shot screen_off.png
+reboot
+wait 1500
+expect screen_off 1
+expect backlight 4
+wait 5000
+expect changes >0
+turn K1 2
+turn ALGO 1
+key 7 down
+wait 300
+expect voices >0
+key 7 up
+wait 4000
+expect changes 0
+press OCT-
+press OCT+
+wait 3200
+expect backlight 16
+turn SELECT 1
+expect screen_off 0
+expect colour 0
+turn SELECT 14
+release OCT-
+release OCT+
+wait 50
+expect colour 70
+expect backlight 16
 expect canvas_cuts 0

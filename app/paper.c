@@ -68,6 +68,7 @@ static uint8_t sky_time = 255;
 /* How much colour the screen shows, 0 (grey) to 100: a grown-up's setting (app.c), saved, so the screen need not shout */
 #define COLOUR_FIRST 70u
 static uint8_t colour = COLOUR_FIRST;
+static uint8_t screen_off;       /* one click below grey: nothing on the screen at all */
 
 static uint16_t muted(int r, int g, int b)
 {

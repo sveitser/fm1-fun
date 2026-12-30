@@ -9,5 +9,6 @@
 "space":[["alien","外星人"],["robot","机器人"],["ufo","飞碟"],["astronaut","宇航员"],["planet","星球"],["shooting_star","流星"]],
 "monsters":[["fuzzy_monster","毛毛怪"],["slime","史莱姆"],["ghost","小幽灵"],["dragon","喷火龙"],["yeti","雪怪"],["giggle_monster","咯咯怪"]],
 "prompts":[["copy_me","跟我学"],["your_turn","轮到你啦"],["well_done","你真棒"],["try_again","再试一次"]],
-"fasnacht":[["piccolo","短笛"],["basel_drum","巴塞尔鼓"],["gugge","古格乐"],["waggis","瓦吉斯","挖吉斯"]]
+"fasnacht":[["piccolo","短笛"],["basel_drum","巴塞尔鼓"],["gugge","古格乐"],["waggis","瓦吉斯","挖吉斯"]],
+"synths":[["saw","锯齿琴"],["acid","酸酸琴"],["cloud","云朵琴"],["scream","尖叫琴"],["jelly","果冻琴"]]
 }

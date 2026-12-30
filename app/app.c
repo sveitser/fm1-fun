@@ -1,15 +1,15 @@
 /* Wanjufang (玩具房), a Mandarin fork of Playroom: a toy firmware for the M-VAVE FM-1.
-   PRESET picks a bank of sounds (animals, dinosaurs, vehicles, instruments, drums, sea, space, monsters, Fasnacht), ALGORITHM picks who plays,
+   PRESET picks a bank of sounds (animals, dinosaurs, vehicles, instruments, synths, drums, sea, space, monsters, Fasnacht), ALGORITHM picks who plays,
    SELECT picks a song, PLAY plays it in that sound, REC plays along with it (the next key lights up).
-   K1-K4 are Weather, Friends, Silly and Echo.
+   K1-K4 are Weather, Friends, Silly and Echo, or, with GLO lit, a synth's Detune, Feedback, Cutoff and Wobble.
    Every other button is a toy sound, and tears up the song while one plays. Nothing is ever saved. */
 #include <stddef.h>
 #include "fastmath.h"
 #include "sound.h"
 
-enum { BANK_ANIMALS, BANK_DINOS, BANK_VEHICLES, BANK_INSTRUMENTS, BANK_DRUMS, BANK_SEA, BANK_SPACE, BANK_MONSTERS, BANK_FASNACHT, BANK_COUNT };   /* Fasnacht last: one turn left of the animals */
-static const char *const bank_names[BANK_COUNT] = {"动物", "恐龙", "交通工具", "乐器", "打鼓", "海底世界", "太空", "怪兽", "狂欢节"};
-static const uint8_t bank_sizes[BANK_COUNT] = {ANIMAL_COUNT, DINO_COUNT, VEH_COUNT, INST_BANK, KIT_BANK, SEA_COUNT, SPACE_COUNT, MON_COUNT, FAS_COUNT};
+enum { BANK_ANIMALS, BANK_DINOS, BANK_VEHICLES, BANK_INSTRUMENTS, BANK_SYNTHS, BANK_DRUMS, BANK_SEA, BANK_SPACE, BANK_MONSTERS, BANK_FASNACHT, BANK_COUNT };   /* Fasnacht last: one turn left of the animals */
+static const char *const bank_names[BANK_COUNT] = {"动物", "恐龙", "交通工具", "乐器", "合成器", "打鼓", "海底世界", "太空", "怪兽", "狂欢节"};
+static const uint8_t bank_sizes[BANK_COUNT] = {ANIMAL_COUNT, DINO_COUNT, VEH_COUNT, INST_BANK, SYNTH_COUNT, KIT_BANK, SEA_COUNT, SPACE_COUNT, MON_COUNT, FAS_COUNT};
 
 #define NAP_MS 60000u
 #define SONG_IDLE_MS (30u * 60000u)
@@ -22,7 +22,7 @@ static uint8_t bank, items[BANK_COUNT], song;
 static int show_load;            /* the engine's load on screen (the grown-ups' corner) */
 #define GROWN_UP_MS 3000u
 static int grown_up;             /* both OCT buttons held long enough */
-static uint8_t saved_colour;
+static uint8_t saved_colour, saved_off;
 static unsigned teach_pos;
 static int teach_on;                    /* REC: play along with the song SELECT shows */
 static int octave, chord_mode;          /* chord_mode: ARP makes every key play a chord */                     /* OCT- and OCT+: -2 .. +2 octaves for the panel keys */
@@ -73,6 +73,7 @@ static void current_source(int *kind, int *idx)
     case BANK_ANIMALS: *kind = SRC_ANIMAL; *idx = item; break;
     case BANK_DINOS: *kind = SRC_ANIMAL; *idx = ANIMAL_COUNT + item; break;   /* a dinosaur's roar is one more animal call */
     case BANK_INSTRUMENTS: *kind = SRC_INST; *idx = item; break;
+    case BANK_SYNTHS: *kind = SRC_INST; *idx = INST_SYNTH + item; break;
     case BANK_DRUMS: *kind = SRC_DRUM; *idx = item; break;
     case BANK_SEA: *kind = SRC_SEA; *idx = item; break;
     case BANK_FASNACHT:
@@ -95,6 +96,7 @@ static int on_drum_keys(void)
 
 static void start_party(uint32_t now);
 static void load_settings(void);
+static void synth_reset(void);
 static void say_name(int clip);
 
 #include "display.c"
@@ -103,7 +105,7 @@ static const char *item_name(void)
 {
     int kind, idx;
     current_source(&kind, &idx);
-    return bank == BANK_DINOS ? dino_names[items[bank]] : bank == BANK_FASNACHT ? fas_names[items[bank]] : kind == SRC_ANIMAL ? animal_names[idx] : kind == SRC_INST ? instrument_names[idx] :
+    return bank == BANK_DINOS ? dino_names[items[bank]] : bank == BANK_FASNACHT ? fas_names[items[bank]] : bank == BANK_SYNTHS ? synth_names[items[bank]] : kind == SRC_ANIMAL ? animal_names[idx] : kind == SRC_INST ? instrument_names[idx] :
            kind == SRC_VEHICLE ? vehicle_names[idx] : kind == SRC_SEA ? sea_names[idx] :
            kind == SRC_SPACE ? space_names[idx] :
            kind == SRC_MONSTER ? monster_names[idx] : kit_names[idx];
@@ -138,9 +140,16 @@ void app_init(void)
     cc_state = CC_OFF;
     cc_lit = 0;
     grown_up = 0;
+    synth_reset();
     load_settings();
     sound_reset();
     plat_cpu2_set(1);
+}
+
+/* With the screen off the picture is black and the backlight at its lowest: the FM-1 cannot switch it off and on again. */
+static void backlight(uint32_t level)
+{
+    plat_backlight(screen_off && !grown_up ? PLAT_BACKLIGHT_MIN : level);
 }
 
 static void wake_up(uint32_t now)
@@ -150,7 +159,7 @@ static void wake_up(uint32_t now)
         return;
     sleeping = 0;
     deep_sleep = 0;
-    plat_backlight(PLAT_BACKLIGHT_FULL);
+    backlight(PLAT_BACKLIGHT_FULL);
     uint32_t lock = plat_lock();
     toy_start(TOY_WAKE);
     plat_unlock(lock);
@@ -172,9 +181,10 @@ static void stop_shows(void)
 static void fall_asleep(uint32_t now)
 {
     stop_shows();
+    synth_reset();
     sleeping = 1;
     nap_at = now;   /* the nap is silent: Zz on screen only */
-    plat_backlight(8);
+    backlight(8);
     frame_pending = 1;
 }
 
@@ -210,7 +220,7 @@ static void say_name(int clip)
 
 static int item_clip(void)
 {
-    static const uint8_t first[BANK_COUNT] = {VOICE_ANIMALS, VOICE_DINOS, VOICE_VEHICLES, VOICE_INSTRUMENTS, VOICE_DRUMS, VOICE_SEA, VOICE_SPACE, VOICE_MONSTERS, VOICE_FASNACHT};
+    static const uint8_t first[BANK_COUNT] = {VOICE_ANIMALS, VOICE_DINOS, VOICE_VEHICLES, VOICE_INSTRUMENTS, VOICE_SYNTHS, VOICE_DRUMS, VOICE_SEA, VOICE_SPACE, VOICE_MONSTERS, VOICE_FASNACHT};
     return first[bank] + items[bank];
 }
 
@@ -281,7 +291,7 @@ static void press_toy(unsigned button, uint32_t now)
 {
     static const uint8_t toy_of[NB] = {
         [B_FX] = TOY_BOING, [B_SEL] = TOY_POP, [B_ENV] = TOY_WHOOSH, [B_LFO] = TOY_SIREN, [B_EDIT] = TOY_HONK,
-        [B_GLO] = TOY_PARTY, [B_HOME] = TOY_YAWN, [B_SAVE] = TOY_TADA, [B_ARP] = TOY_SPARKLE, [B_SEQ] = TOY_DRUMROLL,
+        [B_HOME] = TOY_YAWN, [B_SAVE] = TOY_TADA, [B_ARP] = TOY_SPARKLE, [B_SEQ] = TOY_DRUMROLL,
         [B_REC] = TOY_ZAP, [B_OCTDN] = TOY_SLIDE_DOWN, [B_OCTUP] = TOY_SLIDE_UP,
     };
     int kind = toy_of[button];
@@ -295,10 +305,6 @@ static void press_toy(unsigned button, uint32_t now)
         return;
     }
     wake_up(now);
-    if (kind == TOY_PARTY) {
-        start_party(now);
-        return;
-    }
     uint32_t lock = plat_lock();
     toy_start(kind);
     plat_unlock(lock);
@@ -406,6 +412,7 @@ static void update_lights(uint32_t now, uint32_t buttons, uint32_t keys)
     if (octave < 0) toys_lit |= 1u << B_OCTDN;      /* a lit OCT button says the keys are shifted */
     if (octave > 0) toys_lit |= 1u << B_OCTUP;
     if (chord_mode) toys_lit |= 1u << B_ARP;        /* a lit ARP says chords are on */
+    if (synth_on) toys_lit |= 1u << B_GLO;          /* a lit GLO says the knobs are a synth */
     if (teach_on || cc_state != CC_OFF) toys_lit |= 1u << B_REC;          /* a lit REC says you're playing along */
     uint32_t button_dim = (((1u << NB) - 1u) & ~(1u << B_PLAY)) | LED_PLAY_GREEN;
     if (sleeping)
@@ -430,16 +437,19 @@ static void update_lights(uint32_t now, uint32_t buttons, uint32_t keys)
 }
 
 /* The grown-ups' corner: hold both OCT buttons for three seconds, keep holding, and turn SELECT for less or more colour
-   on the screen. It is saved when they let go. HOME, meanwhile, shows or hides the sound engine's load. */
+   on the screen, or, one click below grey, no picture at all. It is saved when they let go. HOME, meanwhile, shows or hides the sound engine's load. */
 #define SETTINGS_MAGIC 0x574A4631u      /* "WJF1" */
-typedef struct { uint32_t magic; uint8_t colour, spare[3]; } Settings;
+typedef struct { uint32_t magic; uint8_t colour, screen_off, spare[2]; } Settings;
 
 static void load_settings(void)
 {
     Settings s;
     colour = saved_colour = COLOUR_FIRST;
-    if (plat_store_load(OBJ_SETTINGS, &s, sizeof s) == (int)sizeof s && s.magic == SETTINGS_MAGIC && s.colour <= 100u)
+    screen_off = saved_off = 0;
+    if (plat_store_load(OBJ_SETTINGS, &s, sizeof s) == (int)sizeof s && s.magic == SETTINGS_MAGIC && s.colour <= 100u) {
         colour = saved_colour = s.colour;
+        screen_off = saved_off = s.screen_off == 1u;
+    }
 }
 
 static void grown_ups(uint32_t buttons, uint32_t now)
@@ -451,48 +461,45 @@ static void grown_ups(uint32_t buttons, uint32_t now)
         octave_before = octave;
     if ((buttons & both) != both) {
         since = 0;
-        if (grown_up && colour != saved_colour) {
-            Settings s = {.magic = SETTINGS_MAGIC, .colour = colour};
-            if (plat_store_save(OBJ_SETTINGS, &s, sizeof s) == 0)
+        if (grown_up && (colour != saved_colour || screen_off != saved_off)) {
+            Settings s = {.magic = SETTINGS_MAGIC, .colour = colour, .screen_off = screen_off};
+            if (plat_store_save(OBJ_SETTINGS, &s, sizeof s) == 0) {
                 saved_colour = colour;
+                saved_off = screen_off;
+            }
         }
-        if (grown_up)
+        if (grown_up) {
+            grown_up = 0;
             frame_pending = 1;
-        grown_up = 0;
+            backlight(PLAT_BACKLIGHT_FULL);
+        }
     } else if (!since) {
         since = now ? now : 1u;
     } else if (!grown_up && now - since > GROWN_UP_MS) {
         grown_up = 1;
         octave = octave_before;       /* the two buttons were not about the octave */
+        backlight(PLAT_BACKLIGHT_FULL);
         frame_pending = 1;
     }
 }
 
-/* Hold a button right of the screen and turn a knob: the knobs now twist the sound itself, up to TWIST_MAX clicks either
-   way, on top of what the button does. Letting go springs it all back. */
-#define TWIST_BUTTONS (1u << B_FX | 1u << B_SEL | 1u << B_ENV | 1u << B_LFO | 1u << B_EDIT | 1u << B_GLO | \
-                       1u << B_SAVE | 1u << B_ARP | 1u << B_SEQ | 1u << B_REC)
-
-static int twist_sound(uint32_t buttons, int *knob)
+/* GLO switches the four knobs over: from weather, friends, silly and echo to a synth's detune, feedback, cutoff and
+   wobble, and back. GLO stays lit meanwhile and does nothing else; the sound glides back to clean when it goes off, and
+   the synth's knobs stay where they were until a nap. */
+static void synth_reset(void)
 {
-    static int twisting;
-    if (!(buttons & TWIST_BUTTONS)) {
-        twisting = 0;
-        for (unsigned i = 0; i < 4; ++i)
-            twist[i] = 0;
-        return 0;
-    }
-    if (!(knob[0] || knob[1] || knob[2] || knob[3]))
-        return 0;
-    for (unsigned i = 0; i < 4; ++i) {
-        twist[i] = (int8_t)clamp(twist[i] + knob[i], -TWIST_MAX, TWIST_MAX);
+    static const uint8_t first[SYNTH_KNOBS] = {25, 30, 55, 0};      /* heard at once, and room to go either way */
+    synth_on = 0;
+    for (unsigned i = 0; i < SYNTH_KNOBS; ++i)
+        synth_knob[i] = first[i];
+}
+
+static void synth_turn(int *knob)
+{
+    for (unsigned i = 0; synth_on && i < SYNTH_KNOBS; ++i) {
+        synth_knob[i] = (uint8_t)clamp((int)synth_knob[i] + 5 * knob[i], 0, 100);
         knob[i] = 0;
     }
-    rec_down_at = 0;                  /* REC and ARP were held for this, not for what they do themselves */
-    if (!twisting && buttons & 1u << B_ARP)
-        chord_mode = !chord_mode;
-    twisting = 1;
-    return 1;
 }
 
 static void toggle_play_along(uint32_t now)
@@ -550,10 +557,13 @@ static void panel_input(void)
 
     if (turned)
         wake_up(now);
-    if (twist_sound(buttons, knob))
-        turned = preset || algo || select;
+    if (synth_on)
+        turned = preset || algo || select;       /* no click: the knobs themselves are heard */
+    synth_turn(knob);
     if (grown_up && select) {
-        colour = (uint8_t)clamp((int)colour + 5 * select, 0, 100);
+        int step = clamp((screen_off ? -1 : (int)colour / 5) + select, -1, 20);
+        screen_off = step < 0;
+        colour = (uint8_t)(screen_off ? 0 : 5 * step);
         paper_palette();
         frame_pending = 1;
         select = 0;
@@ -645,6 +655,9 @@ static void panel_input(void)
         } else if (i == B_HOME && grown_up) {
             show_load = !show_load;
             frame_pending = 1;
+        } else if (i == B_GLO) {
+            wake_up(now);
+            synth_on = !synth_on;
         } else if (i == B_ARP) {
             wake_up(now);
             chord_mode = !chord_mode;
@@ -706,7 +719,7 @@ static void panel_input(void)
         fall_asleep(now);
     if (sleeping && !deep_sleep && now - nap_at > DEEP_NAP_MS) {
         deep_sleep = 1;               /* the FM-1 has no screen-off: dim it as far as it goes */
-        plat_backlight(PLAT_BACKLIGHT_MIN);
+        backlight(PLAT_BACKLIGHT_MIN);
         frame_pending = 1;
     }
 
@@ -748,7 +761,7 @@ void app_input_only(void)
 void app_ui_init(void)
 {
     touch_on(1);
-    plat_backlight(PLAT_BACKLIGHT_FULL);
+    backlight(PLAT_BACKLIGHT_FULL);
     last_input = last_touch = plat_ms();
     display_reset();
     show_card(bank_names[bank], CARD_BANK, plat_ms());
@@ -783,8 +796,13 @@ int app_expect(const char *what, int *got)
     }
     else if (!strcmp(what, "tune")) *got = tune_playing;
     else if (!strcmp(what, "colour")) *got = colour;
+    else if (!strcmp(what, "screen_off")) *got = screen_off;
     else if (!strcmp(what, "grown_up")) *got = grown_up;
-    else if (!strcmp(what, "twist")) *got = twist[0] * 1000000 + twist[1] * 10000 + twist[2] * 100 + twist[3];
+    else if (!strcmp(what, "synth")) *got = synth_on;
+    else if (!strcmp(what, "detune")) *got = synth_knob[SYNTH_DETUNE];
+    else if (!strcmp(what, "feedback")) *got = synth_knob[SYNTH_FEEDBACK];
+    else if (!strcmp(what, "cutoff")) *got = synth_knob[SYNTH_CUTOFF];
+    else if (!strcmp(what, "wobble")) *got = synth_knob[SYNTH_WOBBLE];
     else if (!strcmp(what, "changes")) { *got = (int)changes; changes = 0; }
     else if (!strcmp(what, "loops")) *got = (int)song_loops;
     else if (!strcmp(what, "lit_keys")) *got = __builtin_popcount(previous_keys);

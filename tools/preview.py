@@ -26,14 +26,14 @@ GUIDE = """<section class="help" aria-label="What to try">
     <li><b>Hold REC</b>: a copy-me game.</li>
     <li><b>Hold SEQ</b>: hear your own tune again.</li></ul></div>
   <div><h2>Choose</h2><ul>
-    <li><b>PRESETS</b>: animals, dinosaurs, vehicles, instruments, drums, sea, space, monsters, Basel Fasnacht.</li>
+    <li><b>PRESETS</b>: animals, dinosaurs, vehicles, instruments, analog synths, drums, sea, space, monsters, Basel Fasnacht.</li>
     <li><b>ALGORITHM</b>: the next one in the box. A voice says its name in Mandarin.</li>
     <li><b>KNOB1 to 4</b>: weather up to a blizzard, friends who sing along, silliness, echo.</li></ul></div>
   <div><h2>Tear it up</h2><ul>
     <li>Hold one of these while a song plays:</li>
     <li><b>FX</b> sticks, <b>SEL</b> races, <b>ENV</b> slows to a stop, <b>LFO</b> wobbles.</li>
     <li><b>EDIT</b> shuffles, <b>SAVE</b> runs backwards, <b>SEQ</b> crackles.</li>
-    <li>Keep holding and turn <b>KNOB1 to 4</b>: bend, fuzz, sweep, chop.</li></ul></div>
+    <li><b>GLO</b> lights up and turns <b>KNOB1 to 4</b> into a synth: detune, feedback, cutoff, wobble. GLO again: back to clean.</li></ul></div>
 </section>
 """
 EDITS = (

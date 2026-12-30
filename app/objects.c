@@ -182,8 +182,73 @@ static void draw_musicbox(const Xf *t, float any, float time)
     circle(&d, 0, -97, 5, C_BROWN, 0);
 }
 
+/* The analog synths: one keyboard each, wearing its sound: a saw's teeth, a sour face, a cloud, a lightning flash, a jelly */
+static const char *const synth_names[SYNTH_COUNT] = {"锯齿琴", "酸酸琴", "云朵琴", "尖叫琴", "果冻琴"};
+
+static void draw_synth(const Xf *t, int which)
+{
+    static const uint8_t body[SYNTH_COUNT] = {C_ORANGE, C_GREY, C_BLUE, C_RED, C_GREEN};
+    static const uint8_t caps[SYNTH_COUNT][4] = {{C_RED, C_YELLOW, C_CREAM, C_BLUE}, {C_RED, C_BLUE, C_ORANGE, C_GREEN},
+        {C_LIGHT, C_PINK, C_YELLOW, C_LIGHT}, {C_YELLOW, C_LIGHT, C_ORANGE, C_YELLOW}, {C_PINK, C_YELLOW, C_LIGHT, C_PURPLE}};
+    float corner = which == 4 ? 22.0f : 8.0f;
+    rounded(t, -96, -62, 192, 116, corner, body[which], 1);
+    rounded(t, -86, -54, 172, 56, which == 4 ? 16.0f : 6.0f, C_DARK, 0);              /* the panel */
+    if (which < 2)                                                                    /* wooden cheeks */
+        for (int side = 0; side < 2; ++side)
+            rounded(t, side ? 90.0f : -104.0f, -66, 14, 124, 4, C_WOOD, 0);
+    for (int i = 0; i < 4; ++i) {                                                     /* four knobs, like the FM-1's own */
+        float x = i < 2 ? -70.0f + 28.0f * (float)i : 42.0f + 28.0f * (float)(i - 2), turn = .12f * (float)((i * 3 + which) % 5) - .3f;
+        circle(t, x, -26, 12, caps[which][i], 0);
+        stroke(t, x, -26, x + fm_sin_turns(turn) * 9.0f, -26 - fm_sin_turns(turn + .25f) * 9.0f, 3.5f, C_DARK);
+    }
+    switch (which) {
+    case 0:
+        for (int i = 0; i < 3; ++i) {
+            float x = -24.0f + 16.0f * (float)i;
+            stroke(t, x, -14, x + 14, -40, 4.5f, C_YELLOW);
+            stroke(t, x + 14, -40, x + 15, -14, 4.5f, C_YELLOW);
+        }
+        break;
+    case 1:
+        circle(t, 0, -26, 22, C_YELLOW, 0);
+        ellipse(t, -7, -32, 2.6f, 5, C_DARK, 0);
+        ellipse(t, 7, -32, 2.6f, 5, C_DARK, 0);
+        stroke(t, -11, -20, -4, -14, 3, C_DARK);
+        stroke(t, -4, -14, 4, -14, 3, C_DARK);
+        stroke(t, 4, -14, 11, -20, 3, C_DARK);
+        break;
+    case 2:
+        circle(t, -12, -22, 10, C_LIGHT, 0);
+        circle(t, 1, -30, 13, C_LIGHT, 0);
+        circle(t, 14, -22, 9, C_LIGHT, 0);
+        rounded(t, -20, -24, 42, 12, 6, C_LIGHT, 0);
+        break;
+    case 3: {
+        const float bolt[12] = {4, -52, -16, -22, -2, -22, -8, -2, 16, -33, 2, -33};
+        poly(t, bolt, 6, C_YELLOW, 0);
+        break;
+    }
+    default:
+        ellipse(t, 0, -12, 24, 6, C_LIGHT, 0);
+        rounded(t, -17, -38, 34, 27, 12, C_PINK, 0);
+        rounded(t, -10, -46, 20, 14, 7, C_RED, 0);
+        ellipse(t, -8, -28, 3, 6, C_LIGHT, 0);
+        break;
+    }
+    rounded(t, -86, 8, 172, 42, 4, C_DARK, 0);
+    for (int i = 0; i < 10; ++i)
+        rounded(t, -84.0f + 17.0f * (float)i, 10, 15.4f, 38, 2, C_LIGHT, 0);
+    for (int i = 0; i < 9; ++i)
+        if (i % 7 != 2 && i % 7 != 6)
+            rounded(t, -73.0f + 17.0f * (float)i, 10, 10, 22, 2, C_DARK, 0);
+}
+
 static void draw_instrument(const Xf *t, int idx, const float *bars, float any, float held, float time)
 {
+    if (idx >= INST_SYNTH) {
+        draw_synth(t, idx - INST_SYNTH);
+        return;
+    }
     switch (idx) {
     case INST_PIANO: draw_piano(t, bars); break;
     case INST_GUITAR: draw_guitar(t, bars, 0, any); break;

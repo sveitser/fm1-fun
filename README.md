@@ -15,13 +15,15 @@ did nearly all of the work.
 
 - **A calm screen.** The picture shows who is singing and holds still. Nothing on it answers a note, a song or a button; only rain and snow move. Its colours are muted to 70%, and grown-ups can [change that](#for-grown-ups).
 - **Songs go round** until PLAY stops them, with no fanfare at the end.
-- **Mandarin.** All 98 names, and the four prompts of the copy-me game, are spoken and written in Mandarin (simplified characters).
+- **Mandarin.** All 103 names, and the four prompts of the copy-me game, are spoken and written in Mandarin (simplified characters).
 - **Dinosaurs** (恐龙): 棘龙 Spinosaurus, 霸王龙 Tyrannosaurus, 异龙 Allosaurus, 三角龙 Triceratops (pink, like the FM-1), 腕龙 Brachiosaurus, 梁龙 Diplodocus,
   翼龙 Pteranodon and 风神翼龙 Quetzalcoatlus, each with its own roar, in tune.
 - **New animals**: 犀牛 rhino, 河马 hippo and 长颈鹿 giraffe; the horse is a pony, 小马.
 - **Whole bodies.** Pony, rhino, lion, hippo, giraffe and the dinosaurs are drawn side-on, head to tail.
 - **Basel Fasnacht** (狂欢节): 短笛 the piccolo, 巴塞尔鼓 the Basel drum (single stroke, flam, ruff, five-stroke roll, and a
   long roll for as long as the key is held), 古格乐 the Guggemusig, never quite in tune, and 瓦吉斯 a Waggis who throws Räppli.
+- **Analog synths** (合成器): 锯齿琴 two fat saws, 酸酸琴 an acid bass, 云朵琴 a cloud of strings, 尖叫琴 a screaming sync lead and
+  果冻琴 a wobbling jelly. Pressing a held key harder opens them up.
 - **Other songs**: Chinese, Basel, Swiss and German ones (below).
 - **Songs to tear up**: hold a toy button while a song plays (below).
 - **Three strengths of snow**: snow, heavy snow with wind, and a blizzard.
@@ -32,13 +34,14 @@ did nearly all of the work.
 | Control | What it does |
 |---|---|
 | Keys | The creature sings that note. Bashing six at once starts a party of sounds and key lights |
-| PRESETS | The next box: 动物 animals, 恐龙 dinosaurs, 交通工具 vehicles, 乐器 instruments, 打鼓 drums, 海底世界 sea, 太空 space, 怪兽 monsters, 狂欢节 Fasnacht (one click left of the animals) |
+| PRESETS | The next box: 动物 animals, 恐龙 dinosaurs, 交通工具 vehicles, 乐器 instruments, 合成器 synths, 打鼓 drums, 海底世界 sea, 太空 space, 怪兽 monsters, 狂欢节 Fasnacht (one click left of the animals) |
 | ALGORITHM | The next one in the box |
 | SELECT, PLAY | Pick one of 20 songs, and play or stop it. It goes round and round, and the keys light up in time |
 | REC | Tap: the lit key is the next note of the song. Hold: a copy-me game |
 | SEQ | Hold to hear the last tune played on the keys |
 | ARP | One note or a chord for each key |
 | OCT−, OCT+ | Lower, higher |
+| GLO | Turns the four knobs into a [synth](#glo-the-knobs-become-a-synth), and back |
 | KNOB1 to 4 | Weather (sun, rain, snow, heavy snow, blizzard, sunset, night), friends who sing along, silliness, echo |
 | MASTER | Volume, limited to about 70% |
 | The other buttons | Toy sounds, or, while a song plays, a way to tear it up |
@@ -59,20 +62,25 @@ Start a song with PLAY, then hold a button. Let go, and the song carries on. Two
 | SAVE | It runs backwards |
 | SEQ | It crackles like a broken radio |
 
-**Twist it further:** keep holding any of the buttons right of the screen (all but HOME and PLAY) and turn a knob. This works on a song
-and on the keys. It gets wilder with every click, up to ten either way, and springs back when the button is let go.
+### GLO: the knobs become a synth
 
-| Hold a button and turn | Right | Left |
+Press GLO: it lights up, and the four knobs shape the whole sound, songs and keys alike. Press it again, and the sound glides back to
+clean and the knobs are weather, friends, silliness and echo again. GLO makes no sound and does nothing else. The knobs work on each other, as on an analog synth:
+
+| Knob | What it does | Turned up |
 |---|---|---|
-| KNOB1 | Bends up, as far as an octave, and out of tune | Bends down |
-| KNOB2 | Fuzz | Crushed, like an old video game |
-| KNOB3 | Sweeps up to a tinny radio | Sweeps down to under a blanket |
-| KNOB4 | Chops, faster and faster | A robot |
+| KNOB1 detune | Adds a second copy, out of tune | Thick, then seasick, then a fifth apart |
+| KNOB2 feedback | Drives the filter's output back into it | Warm, fuzzy, growling, and ringing when the cutoff is low |
+| KNOB3 cutoff | One resonant low-pass filter | From under a blanket to wide open |
+| KNOB4 wobble | Moves the cutoff by itself | Slow waves, then a fast wub-wub |
+
+They stay where they were turned until a nap. The buttons that tear up a song still work on top.
 
 ### For grown-ups
 
 Hold OCT− and OCT+ together for three seconds, until the screen says COLOUR. Keep holding and turn SELECT: left for less colour,
-down to grey, right for more. Let go to save it; it stays after a restart. (HOME, while you hold, shows or hides how hard the sound engine works.)
+down to grey, right for more. One click below 0% is SCREEN OFF: a black screen, also at the next start, while sounds, voices and lights carry on
+(the FM-1 cannot switch its backlight off and on again, so a faint glow stays in a dark room). Let go to save it; it stays after a restart. (HOME, while you hold, shows or hides how hard the sound engine works.)
 
 ### The songs
 
@@ -91,7 +99,7 @@ You need a computer with Chrome or Edge, and a USB cable that carries data.
 3. Press Connect, allow MIDI, and press Install. **Do not unplug it while it writes.** It restarts by itself.
 
 **Which version is on the FM-1?** For the first six seconds after it is switched on, the screen shows it at the bottom:
-`v6`. No number means version 1 or 2.
+`v7`. No number means version 1 or 2.
 
 The `wanjufang` download of a [build](https://github.com/sveitser/fm1-fun/actions/workflows/build.yml) is the firmware file alone (`wanjufang.fwsc`), for fm1-base's `fm1_install.py`. M-VAVE's
 M-UPGRADE program does not take it: version 3.11 wants a three-digit version number, and says "Invalid OTA firmware".
@@ -129,6 +137,7 @@ The firmware build needs the JieLi tools once: `.deps/fm1-base/tools/setup_toolc
 - **Give it a version.** `id_prefix` in `app/fm1.toml`: the two digits after `7831`.
 - **Change a roar.** `tools/make_roars.py`.
 - **Change a drawing.** `app/side.c` (animals and dinosaurs), `app/fasnacht.c`, `app/songpics.c`.
+- **Change a synth, or what GLO does.** `app/synth_sound.c`.
 - **Change a song.** `app/songs.c`; its picture is in `app/songpics.c`.
 
 ## Licence

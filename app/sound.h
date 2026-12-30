@@ -20,7 +20,9 @@ enum { SPACE_ALIEN, SPACE_ROBOT, SPACE_UFO, SPACE_ASTRONAUT, SPACE_PLANET, SPACE
 enum { MON_FUZZY, MON_SLIME, MON_GHOST, MON_DRAGON, MON_YETI, MON_GIGGLE, MON_COUNT };
 enum { INST_PIANO, INST_GUITAR, INST_BANJO, INST_VIOLIN, INST_XYLO, INST_FLUTE, INST_TRUMPET, INST_MUSICBOX,
        INST_SAX, INST_BASS, INST_EGUITAR, INST_CLARINET, INST_BANK,
-       INST_PICCOLO = INST_BANK, INST_GUGGE, INST_WAGGIS, INST_COUNT };      /* past INST_BANK: the Fasnacht box */
+       INST_PICCOLO = INST_BANK, INST_GUGGE, INST_WAGGIS,      /* past INST_BANK: the Fasnacht box */
+       INST_SYNTH, INST_SAW = INST_SYNTH, INST_ACID, INST_CLOUD, INST_SCREAM, INST_JELLY, INST_COUNT };   /* and the analog synths */
+#define SYNTH_COUNT (INST_COUNT - INST_SYNTH)
 enum { KIT_TOY, KIT_BONGO, KIT_POTS, KIT_BODY, KIT_ROCK, KIT_MARCH, KIT_STEEL, KIT_LATIN, KIT_BANK,
        KIT_BASEL = KIT_BANK, KIT_COUNT };
 enum { FAS_PICCOLO, FAS_DRUM, FAS_GUGGE, FAS_WAGGIS, FAS_COUNT };          /* Basel Fasnacht, as ALGORITHM turns */
@@ -63,10 +65,9 @@ extern volatile uint8_t knob_snow;          /* how hard it snows when the weathe
 extern volatile uint8_t active_pressure;   /* 0..127 max pressure on held keys */
 
 /* The song player runs on the audio clock. */
-/* Twists: each knob's clicks either way while a button is held, 0 for none (sound.c's twist_block says what they do) */
-enum { TWIST_BEND, TWIST_DRIVE, TWIST_SWEEP, TWIST_CHOP, TWISTS };
-#define TWIST_MAX 10
-extern volatile int8_t twist[TWISTS];
+/* GLO turns the four knobs into a synth for the whole sound (synth_sound.c), each 0..100 */
+enum { SYNTH_DETUNE, SYNTH_FEEDBACK, SYNTH_CUTOFF, SYNTH_WOBBLE, SYNTH_KNOBS };
+extern volatile uint8_t synth_on, synth_knob[SYNTH_KNOBS];
 extern volatile int song_playing;
 extern volatile unsigned song_loops;
 extern volatile unsigned song_index, song_pos;

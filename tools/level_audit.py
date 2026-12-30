@@ -26,12 +26,13 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOST = os.path.join(ROOT, 'app', 'build', 'host', 'wanjufang_host')
 OUT = '/tmp/wanjufang_level_audit'
-BANKS = [('animal', 19), ('dino', 8), ('vehicle', 9), ('inst', 12), ('drums', 8), ('sea', 6), ('space', 6), ('monster', 6),
+BANKS = [('animal', 19), ('dino', 8), ('vehicle', 9), ('inst', 12), ('synth', 5), ('drums', 8), ('sea', 6), ('space', 6), ('monster', 6),
          ('fasnacht', 4)]   # as PRESETS turns
 NAMES = {'animal': ["pony", "rhino", "lion", "hippo", "giraffe", "elephant", "dog", "cat", "duck", "cow", "frog", "pig", "sheep",
                     "chick", "rooster", "bird", "owl", "donkey", "goat"],   # as ALGORITHM turns
          'dino': ["spino", "trex", "allo", "trike", "brachio", "diplo", "ptero", "quetz"],
          'inst': ["piano", "guitar", "banjo", "violin", "xylophone", "flute", "trumpet", "music box", "sax", "bass", "electric guitar", "clarinet"],
+         'synth': ["saw", "acid", "cloud", "scream", "jelly"],
          'drums': ["toy drums", "bongos", "pots and pans", "body band", "rock", "marching", "steel drum", "latin"],
          'vehicle': ["plane", "train", "car", "fire truck", "police car", "rocket", "tractor", "boat", "bike"],
          'sea': ["whale", "dolphin", "fish", "crab", "jellyfish", "submarine"],
@@ -48,11 +49,10 @@ SETUPS = {
     'oct+2': ['tap OCT+', 'tap OCT+'],
     'torn up': [],                  # a song, with each toy button that tears it up held in turn
 }
-TWISTS = {'bend up': 'K1 10', 'bend down': 'K1 -10', 'fuzz': 'K2 10', 'crush': 'K2 -10', 'sweep up': 'K3 10', 'sweep down': 'K3 -10'}
-for name, turn in TWISTS.items():   # a button held, and a knob turned
-    SETUPS[name] = ['press REC', 'turn ' + turn]
-SETUPS['twist all up'] = ['press REC'] + [f'turn K{k} 10' for k in (1, 2, 3, 4)]
-SETUPS['twist all down'] = ['press REC'] + [f'turn K{k} -10' for k in (1, 2, 3, 4)]
+GLO = {'plain': {}, 'detune': {1: 20}, 'howl': {2: 20}, 'howl low': {2: 20, 3: -8}, 'open': {2: 6, 3: 20}, 'wobble': {4: 12}, 'all up': {k: 20 for k in (1, 2, 3, 4)},
+       'all but cutoff': {1: 20, 2: 20, 4: 20}}
+for name, turns in GLO.items():     # GLO's synth, and its knobs turned from where they start
+    SETUPS['glo ' + name] = ['tap GLO'] + [f'turn K{k} {n}' for k, n in turns.items()]
 SONG_SETUPS = ('plain', 'friends4', 'chords', 'echo100', 'torn up')
 TEAR = ['FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'SAVE', 'SEQ']
 RUN = [7, 9, 11, 12, 14, 19, 21, 23, 26, 0, 2, 4]

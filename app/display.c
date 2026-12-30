@@ -455,7 +455,7 @@ static void stage_instruments(void)
     Pose fp = pose_now();
     fp.googly = 0;
     Xf obj = xf(120, 138.0f, s, s, 0);
-    draw_instrument(&obj, items[BANK_INSTRUMENTS], quiet, 0, 0, 0);
+    draw_instrument(&obj, bank == BANK_SYNTHS ? INST_SYNTH + items[bank] : items[BANK_INSTRUMENTS], quiet, 0, 0, 0);
     friends_layer(&fp);
     Pose p = pose_now();
     if (p.googly > 0) {                           /* silly: the instrument comes alive with stick-on googly eyes */
@@ -711,7 +711,8 @@ static void present_display(void)
 
 void app_splash(void)
 {
-    lcd_fill(0, 0, SCREEN_W, SCREEN_H, APP_SPLASH_RGB);
+    load_settings();
+    lcd_fill(0, 0, SCREEN_W, SCREEN_H, screen_off ? RGB(0, 0, 0) : muted(246, 215, 167));
 }
 
 static void display_reset(void)
@@ -748,12 +749,18 @@ static void display_frame(void)
 {
     uint32_t now = plat_ms();
     uint32_t step = now / (weather_moves() ? STEP_MS : STILL_MS);
-    if (!frame_pending && (step == last_step || deep_sleep))
+    int black = screen_off && !grown_up;
+    if (!frame_pending && (step == last_step || deep_sleep || black))
         return;                       /* in a deep nap the screen holds its last picture */
     frame_pending = 0;
     last_step = step;
     ++redraws;
     shape_serial = 0;
+    if (black) {
+        cv_begin(SCREEN_W, SCREEN_H, 0);
+        present_display();
+        return;
+    }
     float t = (float)(now % 3600000u) * .001f;
     set_daylight(knob_night);
     cv_begin(SCREEN_W, SCREEN_H, swap16(day_bg));
@@ -761,6 +768,7 @@ static void display_frame(void)
     case BANK_ANIMALS: stage_animals(); break;
     case BANK_DINOS: stage_dinos(); break;
     case BANK_FASNACHT: stage_fasnacht(); break;
+    case BANK_SYNTHS:
     case BANK_INSTRUMENTS: stage_instruments(); break;
     case BANK_DRUMS: stage_drums(); break;
     case BANK_SEA: stage_sea(); break;
@@ -798,9 +806,11 @@ static void display_frame(void)
     }
     if (grown_up) {
         char line[40];
-        unsigned n = put_text(line, 0, "COLOUR ");
-        n = put_num(line, n, colour);
-        n = put_text(line, n, "%");
+        unsigned n = put_text(line, 0, screen_off ? "SCREEN OFF" : "COLOUR ");
+        if (!screen_off) {
+            n = put_num(line, n, colour);
+            n = put_text(line, n, "%");
+        }
         line[n] = 0;
         Xf screen = xf(0, 0, 1, 1, 0);
         rounded(&screen, 40, 100, 160, 40, 10, C_DARK, 0);
