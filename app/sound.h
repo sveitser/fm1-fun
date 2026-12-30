@@ -8,6 +8,7 @@
 #define CHORD_OWNER 100     /* 100..159: the extra notes of a chord, two per key */
 #define PREVIEW_OWNER 201
 #define TUNE_OWNER 210      /* 210..236: a key played by My tune or Copycat */
+#define MACHINE_OWNER 600   /* 600..609: the music machine */
 #define FRIEND_OWNER 300
 
 /* Drum kits play on two groups of five white keys, C D E F G in each octave: the lit keys. */
@@ -31,7 +32,7 @@ enum { AN_COW, AN_DUCK, AN_CAT, AN_DOG, AN_SHEEP, AN_FROG, AN_BIRD, AN_LION, AN_
 enum { DINO_SPINO, DINO_TREX, DINO_ALLO, DINO_TRIKE, DINO_BRACHIO, DINO_DIPLO, DINO_PTERO, DINO_QUETZ, DINO_COUNT };
 #define CALL_COUNT (ANIMAL_COUNT + DINO_COUNT)   /* recorded calls (SRC_ANIMAL): the animals, then the dinosaurs */
 enum { TOY_NONE, TOY_BOING, TOY_SPARKLE, TOY_SIREN, TOY_WHOOSH, TOY_PARTY, TOY_POP, TOY_HONK, TOY_ZAP,
-       TOY_SLIDE_UP, TOY_SLIDE_DOWN, TOY_DRUMROLL, TOY_TADA, TOY_YAWN, TOY_SNORE, TOY_WAKE, TOY_STAR, TOY_KINDS };
+       TOY_SLIDE_UP, TOY_SLIDE_DOWN, TOY_TADA, TOY_YAWN, TOY_SNORE, TOY_WAKE, TOY_STAR, TOY_KINDS };
 enum { WX_SUN, WX_RAIN, WX_SNOW, WX_SUNSET, WX_NIGHT, WX_COUNT };
 
 /* Where each bank's spoken names start: VOICE_ANIMALS and the rest, and VOICE_COPY_ME and the other prompts. */
@@ -65,6 +66,18 @@ extern volatile uint8_t knob_snow;          /* how hard it snows when the weathe
 extern volatile uint8_t active_pressure;   /* 0..127 max pressure on held keys */
 
 /* The song player runs on the audio clock. */
+/* The music machine (machine.c): what the buttons turn while it runs */
+enum { MACHINE_DICE, MACHINE_BEAT, MACHINE_LOW, MACHINE_SPEED, MACHINE_CLOUDS, MACHINE_KEEP };
+#define MACHINE_BEATS 4                                /* one more is none */
+#define MACHINE_BASSES 3
+extern volatile int machine_on, machine_beat, machine_bass, machine_cloud, machine_speed, machine_kept;
+extern volatile uint32_t machine_lit;                  /* the key of the note it plays */
+extern volatile unsigned machine_bars, machine_changes;
+void machine_run(int run, int kind, int idx, uint32_t dice);
+void machine_turn(int what);
+void machine_set_source(int kind, int idx);             /* the sound its tune is played in */
+void machine_key(int note);                             /* a key played while it runs goes into its tune */
+
 /* GLO turns the four knobs into a synth for the whole sound (synth_sound.c), each 0..100 */
 enum { SYNTH_DETUNE, SYNTH_FEEDBACK, SYNTH_CUTOFF, SYNTH_WOBBLE, SYNTH_KNOBS };
 extern volatile uint8_t synth_on, synth_knob[SYNTH_KNOBS];

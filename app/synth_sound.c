@@ -20,10 +20,9 @@ static inline __attribute__((always_inline)) float filter_step(const Filter *f, 
     return v2;
 }
 
-static void synth_note_on(Voice *v)
+static void synth_note_on(Voice *v, float force)
 {
-    v->env[0] = 1.0f;                        /* env[0] opens the filter, env[1] is the loudness of what does not hold */
-    v->env[1] = 1.0f;
+    v->env[0] = .55f + .5f * force;          /* env[0] opens the filter: the harder the key is hit, the further */
     for (unsigned i = 0; i < 3; ++i)
         v->ph[i] = .5f + .49f * vrand(&v->rng);     /* analog oscillators never start together */
     switch (v->idx) {

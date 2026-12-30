@@ -139,17 +139,6 @@ static PLAT_POOL int16_t ks_buf[VOICE_COUNT][KS_SIZE];
 static PLAT_POOL int16_t echo_buf_l[ECHO_SIZE];
 static PLAT_POOL int16_t echo_buf_r[ECHO_SIZE];
 
-/* A small playroom: three damped combs and two allpasses (second used on headphones for stereo width).
-   Stored as float in .pool to avoid 8 int16<->float conversions per sample. */
-#define ROOM_A 1117u
-#define ROOM_B 1361u
-#define ROOM_C 1621u
-#define ROOM_D 557u
-#define ROOM_E 443u
-static PLAT_POOL float room_buf[ROOM_A + ROOM_B + ROOM_C + ROOM_D + ROOM_E];
-static unsigned room_pos[5];
-static float room_lp[3];
-
 static float mulaw_table[256];
 static float sin_lut[513];
 static uint32_t echo_head, quarter, noise_seed = 0x2545f491u, voice_serial;
@@ -270,7 +259,11 @@ static void zero_mem(void *dst, size_t n)
         p[i] = 0;
 }
 
+extern volatile int machine_on;
+extern volatile uint32_t machine_lit;
 static void synth_clear(void);
+static void room_clear(void);
+static void chorus_clear(void);
 
 static void sound_kill(void)
 {
@@ -278,13 +271,15 @@ static void sound_kill(void)
     zero_mem(toys, sizeof toys);
     zero_mem(echo_buf_l, sizeof echo_buf_l);
     zero_mem(echo_buf_r, sizeof echo_buf_r);
-    zero_mem(room_buf, sizeof room_buf);
     echo_in_l = echo_in_r = warm_lp_l = warm_lp_r = 0;
     dc_x_l = dc_y_l = dc_x_r = dc_y_r = 0;
-    room_lp[0] = room_lp[1] = room_lp[2] = 0;
+    room_clear();
+    chorus_clear();
     synth_clear();
     echo_active = 0;
     song_playing = 0;
+    machine_on = 0;
+    machine_lit = 0;
 }
 
 void app_panic(void)
@@ -313,7 +308,7 @@ void sound_reset(void)
     headphones_in = 0;
 }
 
-static void synth_note_on(Voice *v);
+static void synth_note_on(Voice *v, float force);
 
 static Voice *voice_for(int owner)
 {
@@ -323,13 +318,13 @@ static Voice *voice_for(int owner)
         if (v->on && v->owner == owner)
             return v;
     }
-    /* none free: take the oldest, preferring one already let go, then a friend's, over a held note */
+    /* none free: take the oldest, preferring one already let go, then a friend's or the machine's, over a held note */
     unsigned best_rank = 0;
     for (unsigned i = 0; i < VOICE_COUNT; ++i) {
         Voice *v = &voices[i];
         if (!v->on)
             return v;
-        unsigned rank = !v->gate ? 2u : v->owner >= FRIEND_OWNER && v->owner < 500 ? 1u : 0u;
+        unsigned rank = !v->gate ? 2u : (v->owner >= FRIEND_OWNER && v->owner < 500) || v->owner >= MACHINE_OWNER ? 1u : 0u;
         if (rank > best_rank || (rank == best_rank && v->serial < best->serial)) {
             best = v;
             best_rank = rank;
@@ -494,7 +489,7 @@ void sound_note_on(int owner, int kind, int idx, int note, float velocity, int c
             v->rel_mul = release_step(.16f);
             break;
         case INST_SAW: case INST_ACID: case INST_CLOUD: case INST_SCREAM: case INST_JELLY:
-            synth_note_on(v);
+            synth_note_on(v, velocity / level_trim(kind, idx));
             break;
         case INST_WAGGIS:                    /* a cheeky voice down a very long nose */
             v->rel_mul = release_step(.08f);
@@ -757,11 +752,6 @@ void toy_start(int kind)
     case TOY_ZAP:
         t->env[0] = 1.0f; t->mul[0] = fm_expf(-11.0f * INV_RATE);
         t->env[1] = 1.0f; t->mul[1] = fm_expf(-6.0f * INV_RATE);
-        break;
-    case TOY_DRUMROLL:
-        t->env[0] = 1.0f; t->mul[0] = fm_expf(-50.0f * INV_RATE);
-        t->env[1] = 1.0f; t->mul[1] = fm_expf(-2.6f * INV_RATE);
-        t->env[2] = 1.0f; t->mul[2] = fm_expf(-6.0f * INV_RATE);
         break;
     case TOY_TADA:
         t->env[0] = 1.0f; t->mul[0] = fm_expf(-1.8f * INV_RATE);
@@ -2155,24 +2145,6 @@ static float toy_sample(Toy *y)
         if (t > len + .08f) y->kind = 0;
         break;
     }
-    case TOY_DRUMROLL: {
-        if (t < .9f) {
-            float rate = 14.0f + 16.0f * t;
-            y->ph2 += rate * INV_RATE;
-            if (y->ph2 >= 1.0f) { y->ph2 -= 1.0f; y->env[0] = 1.0f; }
-            else y->env[0] *= y->mul[0];
-            y->lp += .4f * (frand() - y->lp);
-            out = (frand() - y->lp) * y->env[0] * (.3f + .4f * t);
-        } else {
-            y->lp += .6f * (frand() - y->lp);
-            out = (frand() - y->lp) * y->env[1] * .7f;
-            out += sine_step_fast(&y->ph, 120.0f * INV_RATE) * y->env[2] * .6f;
-            y->env[1] *= y->mul[1];
-            y->env[2] *= y->mul[2];
-        }
-        if (t > 2.2f) y->kind = 0;
-        break;
-    }
     case TOY_TADA: {
         float f1 = 523.25f, f2 = t < .14f ? 523.25f : t < .3f ? 659.25f : 783.99f;
         float s = saw_slow(&y->ph, f1 * INV_RATE) * (t < .12f || t > .3f ? 1.0f : 0.0f);
@@ -2225,9 +2197,10 @@ static void song_trigger(void)
     }
     int note = song_note(s, i);
     sound_note_off(SONG_OWNER);
-    sound_note_on(SONG_OWNER, song_source_kind, song_source_idx, note, .82f * friends_norm(), 1);
+    float loud = .72f + .05f * fm_minf((float)song_len(s, i), 4.0f) + .05f * frand();   /* long notes lean, short ones skip */
+    sound_note_on(SONG_OWNER, song_source_kind, song_source_idx, note, loud * friends_norm(), 1);
     sound_friends_off(31);
-    sound_friends_on(31, song_source_kind, song_source_idx, note, .82f);
+    sound_friends_on(31, song_source_kind, song_source_idx, note, loud);
     float ms = (float)s->unit_ms * (float)song_len(s, song_pos);
     song_samples_left = (uint32_t)(ms * SAMPLE_RATE * .001f);
     song_gate_left = song_samples_left * 4u / 5u;
@@ -2314,6 +2287,7 @@ void song_stop(void)
 }
 
 #include "tune.c"
+#include "machine.c"
 
 static void sound_midi(void)
 {
@@ -2339,7 +2313,7 @@ static int then_kind = -1, then_idx, then_note;
 
 static int sound_busy(void)
 {
-    if (song_playing)
+    if (song_playing || machine_on)
         return 1;
     for (unsigned i = 0; i < VOICE_COUNT; ++i)
         if (voices[i].on && voices[i].owner != PREVIEW_OWNER)
@@ -2437,6 +2411,8 @@ static float mix_ahead[APP_BLOCK];
 #define REST_AFTER (2u * ECHO_SIZE * 4u)
 #define REST_LEVEL .000001f
 
+#include "bus_sound.c"
+
 void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
 {
     cpu_load = plat_cpu_pct();
@@ -2462,8 +2438,12 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
     if (fm_fabsf(wah_bp_l) < 1e-9f) wah_bp_l = 0.0f;
     if (fm_fabsf(wah_lp_r) < 1e-9f) wah_lp_r = 0.0f;
     if (fm_fabsf(wah_bp_r) < 1e-9f) wah_bp_r = 0.0f;
-    for (unsigned c = 0; c < 3; ++c)
-        if (fm_fabsf(room_lp[c]) < 1e-9f) room_lp[c] = 0.0f;
+    if (fm_fabsf(rm.lp1) < 1e-9f) rm.lp1 = 0.0f;
+    if (fm_fabsf(rm.lp2) < 1e-9f) rm.lp2 = 0.0f;
+    if (fm_fabsf(rm.low) < 1e-9f) rm.low = 0.0f;
+    if (fm_fabsf(rm.l) < 1e-9f) rm.l = 0.0f;
+    if (fm_fabsf(rm.r) < 1e-9f) rm.r = 0.0f;
+    if (glue_env < 1e-6f) glue_env = 0.0f;
 
 #ifdef PLAT_HOST
     uint32_t render_t0 = plat_ticks24();
@@ -2488,6 +2468,7 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
     sound_midi();
     song_tick(frames);
     tune_tick(frames);
+    machine_tick(frames);
 
     /* Silly stays in tune: every trick lands on the note that was played, or on its octave or fifth.
          >0   a slide-whistle scoop up into each note (up to a fifth) and a gentle tuned vibrato (<= 30 cents)
@@ -2534,6 +2515,7 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
 
     int synth = synth_block(frames);
 
+    ch_want = 0;
     int any_odd = 0, any_even = 0;
     for (unsigned i = 0; i < VOICE_COUNT; ++i) {
         if (!voices[i].on)
@@ -2550,10 +2532,17 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
         }
         if (voices[i].owner == SONG_OWNER || (voices[i].owner >= FRIEND_OWNER && ((voices[i].owner - FRIEND_OWNER) & 31u) == 31u))
             vv *= song_bend;
+        if (voices[i].kind == SRC_INST && voices[i].idx >= INST_SYNTH) {       /* analog oscillators never quite stay in tune */
+            float wander = voices[i].t * .23f + (float)(voices[i].serial & 7u) * .37f;
+            vv *= 1.0f + .0016f * fast_sin_turns_i(wander);
+        }
         voices[i].block_vib = vv;
+        ch_want = fm_maxf(ch_want, chorus_of(voices[i].kind, voices[i].idx));
         if (i & 1u) any_odd = 1;
         else any_even = 1;
     }
+
+    int chorus = chorus_block(frames, any_odd || any_even);
 
     if (any_odd || any_even || toys[0].kind || toys[1].kind || click_gain > .0005f || say_clip >= 0 || say_duck < 1.0f ||
         ambience_hold || amb_env > .001f)
@@ -2633,8 +2622,8 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
 
     /* Hoist slow LFOs (tremolo 6.5 Hz, wah 1.6 Hz) to 16-sample sub-blocks. */
     float trem_g = 1.0f, wah_F = .1f;
-    static const unsigned rlen[5] = {ROOM_A, ROOM_B, ROOM_C, ROOM_D, ROOM_E};
-    static const unsigned rbase[5] = {0, ROOM_A, ROOM_A + ROOM_B, ROOM_A + ROOM_B + ROOM_C, ROOM_A + ROOM_B + ROOM_C + ROOM_D};
+    float keep = .36f + .3f * echo;                 /* the echo knob makes the room bigger, too */
+    float room_wet = .44f + .3f * echo;
 
     for (unsigned n = 0; n < frames; ++n) {
         float xl = block_l0[n];
@@ -2742,70 +2731,15 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
             }
         }
 
-        /* Small playroom reverb: float buffers in .pool (zero int16 conversions).
-           On headphones, opposite comb polarities + second allpass create wide stereo reflections. */
-        {
-            float xin = st ? (xl + xr) * .5f : xl;
-            float d0, d1, d2;
-            {
-                float *b = &room_buf[rbase[0] + room_pos[0]];
-                d0 = *b;
-                room_lp[0] += .45f * (d0 - room_lp[0]);
-                float w = xin * .3f + room_lp[0] * .72f;
-                INNER(w);
-                *b = clip(w);
-                if (++room_pos[0] >= rlen[0]) room_pos[0] = 0;
-            }
-            {
-                float *b = &room_buf[rbase[1] + room_pos[1]];
-                d1 = *b;
-                room_lp[1] += .45f * (d1 - room_lp[1]);
-                float w = xin * .3f + room_lp[1] * .72f;
-                INNER(w);
-                *b = clip(w);
-                if (++room_pos[1] >= rlen[1]) room_pos[1] = 0;
-            }
-            {
-                float *b = &room_buf[rbase[2] + room_pos[2]];
-                d2 = *b;
-                room_lp[2] += .45f * (d2 - room_lp[2]);
-                float w = xin * .3f + room_lp[2] * .72f;
-                INNER(w);
-                *b = clip(w);
-                if (++room_pos[2] >= rlen[2]) room_pos[2] = 0;
-            }
-            if (st) {
-                float ain_l = (d0 + d1 - d2) * .33f;
-                float *ab_l = &room_buf[rbase[3] + room_pos[3]];
-                float ad_l = *ab_l;
-                INNER(ain_l + ad_l * .5f);
-                *ab_l = clip(ain_l + ad_l * .5f);
-                if (++room_pos[3] >= rlen[3]) room_pos[3] = 0;
-                float r_l = (ad_l - ain_l * .5f) * .28f;
-
-                float ain_r = (d0 - d1 + d2) * .33f;
-                float *ab_r = &room_buf[rbase[4] + room_pos[4]];
-                float ad_r = *ab_r;
-                INNER(ain_r + ad_r * .5f);
-                *ab_r = clip(ain_r + ad_r * .5f);
-                if (++room_pos[4] >= rlen[4]) room_pos[4] = 0;
-                float r_r = (ad_r - ain_r * .5f) * .28f;
-
-                yl += r_l;
-                yr += r_r;
-                MEASURE(r_l, peak_room);
-                MEASURE(r_r, peak_room);
-            } else {
-                float ain = (d0 + d1 + d2) * .33f;
-                float *ab = &room_buf[rbase[3] + room_pos[3]];
-                float ad = *ab;
-                INNER(ain + ad * .5f);
-                *ab = clip(ain + ad * .5f);
-                if (++room_pos[3] >= rlen[3]) room_pos[3] = 0;
-                float r_m = (ad - ain * .5f) * .28f;
-                yl += r_m;
-                MEASURE(r_m, peak_room);
-            }
+        /* the chorus, then the room */
+        if (chorus)
+            chorus_step(&yl, &yr, st);
+        room_step(st ? (yl + yr) * .5f : yl, keep);
+        yl += rm.l * room_wet;
+        MEASURE(rm.l * room_wet, peak_room);
+        if (st) {
+            yr += rm.r * room_wet;
+            MEASURE(rm.r * room_wet, peak_room);
         }
 
         /* Weather ambience: only updates when holding or audibly fading (zero denormals when idle). */
@@ -2872,6 +2806,8 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
 
         if (synth)
             synth_step(&yl, &yr, st);
+
+        glue_step(&yl, &yr, st, n);
 
         /* Spoken names: duck music gently while speaking. */
         float sv = say_sample();

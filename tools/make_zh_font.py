@@ -13,7 +13,7 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent.parent / "app"
 OUT = APP / "zh_font_gen.h"
 SIZES = (18, 24, 34)          # beside Barlow's S and B, M, and L
-DRAWN = {"songs.c": (18, 24), "copycat.c": (24,), "display.c": (24, 34), "app.c": (18, 34)}   # the sizes a file's words are drawn in
+DRAWN = {"songs.c": (18, 24), "copycat.c": (24,), "display.c": (24, 34), "synth_card.c": (18,), "app.c": (18, 34)}   # the sizes a file's words are drawn in
 WIDEST = 170                  # a word card (34) this wide would fall back to 24, which has not got the characters
 MARKS = {"！": .5, "，": .5}    # a full-width mark leaves half its cell empty: a narrower step
 

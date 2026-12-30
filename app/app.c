@@ -1,6 +1,7 @@
 /* Wanjufang (玩具房), a Mandarin fork of Playroom: a toy firmware for the M-VAVE FM-1.
    PRESET picks a bank of sounds (animals, dinosaurs, vehicles, instruments, synths, drums, sea, space, monsters, Fasnacht), ALGORITHM picks who plays,
    SELECT picks a song, PLAY plays it in that sound, REC plays along with it (the next key lights up).
+   SEQ starts a music machine that makes up its own music; the buttons change it. Hold it for the last tune played.
    K1-K4 are Weather, Friends, Silly and Echo, or, with GLO lit, a synth's Detune, Feedback, Cutoff and Wobble.
    Every other button is a toy sound, and tears up the song while one plays. Nothing is ever saved. */
 #include <stddef.h>
@@ -175,6 +176,7 @@ static void stop_shows(void)
         song_stop();
     if (tune_playing)
         tune_stop();
+    machine_run(0, 0, 0, 0);
     plat_unlock(lock);
 }
 
@@ -202,7 +204,7 @@ static void preview_item(void)
     int kind, idx;
     current_source(&kind, &idx);
     uint32_t lock = plat_lock();
-    if (song_playing) {               /* the song itself shows off the new sound */
+    if (song_playing || machine_on) { /* the song itself shows off the new sound */
         plat_unlock(lock);
         return;
     }
@@ -244,6 +246,8 @@ static void key_down(unsigned key, unsigned velocity, uint32_t now)
         sound_note_on(CHORD_OWNER + (int)key, kind, idx, note + 12 * octave + third, v * .7f * friends_norm(), 0);
         sound_note_on(CHORD_OWNER + 30 + (int)key, kind, idx, note + 12 * octave + fifth, v * .7f * friends_norm(), 0);
     }
+    if (kind != SRC_DRUM)
+        machine_key(note + 12 * octave);
     if (cc_state == CC_OFF)
         tune_note_on((int)key, note + 12 * octave, v);
     int playing = song_playing;
@@ -291,7 +295,7 @@ static void press_toy(unsigned button, uint32_t now)
 {
     static const uint8_t toy_of[NB] = {
         [B_FX] = TOY_BOING, [B_SEL] = TOY_POP, [B_ENV] = TOY_WHOOSH, [B_LFO] = TOY_SIREN, [B_EDIT] = TOY_HONK,
-        [B_HOME] = TOY_YAWN, [B_SAVE] = TOY_TADA, [B_ARP] = TOY_SPARKLE, [B_SEQ] = TOY_DRUMROLL,
+        [B_HOME] = TOY_YAWN, [B_SAVE] = TOY_TADA, [B_ARP] = TOY_SPARKLE,
         [B_REC] = TOY_ZAP, [B_OCTDN] = TOY_SLIDE_DOWN, [B_OCTUP] = TOY_SLIDE_UP,
     };
     int kind = toy_of[button];
@@ -346,6 +350,8 @@ static void follow_sound(void)
     if (song_playing)
         song_set_source(kind, idx);
     tune_set_source(kind, idx);
+    if (machine_on)
+        machine_set_source(kind, idx);
     plat_unlock(lock);
 }
 
@@ -361,8 +367,9 @@ static void update_lights(uint32_t now, uint32_t buttons, uint32_t keys)
     uint32_t lit = keys, mid = 0, dim = all_keys;
     int glow = 1;
     uint32_t lock = plat_lock();
-    int playing = song_playing;
+    int playing = song_playing, machine = machine_on;
     unsigned pos = song_pos, index = song_index;
+    uint32_t band = machine_lit;
     uint32_t replay = tune_playing ? tune_lit : 0;
     plat_unlock(lock);
     if (sleeping) {
@@ -382,6 +389,8 @@ static void update_lights(uint32_t now, uint32_t buttons, uint32_t keys)
         dim = 0;
     } else if (replay) {
         lit |= replay;
+    } else if (machine) {
+        lit |= band;
     } else if (playing) {
         const Song *s = &songs[index];
         int now_key = song_note(s, pos) - 53, next_key = song_note(s, pos + 1u) - 53;
@@ -412,6 +421,13 @@ static void update_lights(uint32_t now, uint32_t buttons, uint32_t keys)
     if (octave < 0) toys_lit |= 1u << B_OCTDN;      /* a lit OCT button says the keys are shifted */
     if (octave > 0) toys_lit |= 1u << B_OCTUP;
     if (chord_mode) toys_lit |= 1u << B_ARP;        /* a lit ARP says chords are on */
+    if (machine) {                                  /* SEQ says the band is playing, and each part that is on has its light */
+        toys_lit |= 1u << B_SEQ | LED_PLAY_GREEN;
+        if (machine_beat < MACHINE_BEATS) toys_lit |= 1u << B_SEL;
+        if (machine_bass < MACHINE_BASSES) toys_lit |= 1u << B_ENV;
+        if (machine_cloud) toys_lit |= 1u << B_EDIT;
+        if (machine_kept) toys_lit |= 1u << B_SAVE;
+    }
     if (synth_on) toys_lit |= 1u << B_GLO;          /* a lit GLO says the knobs are a synth */
     if (teach_on || cc_state != CC_OFF) toys_lit |= 1u << B_REC;          /* a lit REC says you're playing along */
     uint32_t button_dim = (((1u << NB) - 1u) & ~(1u << B_PLAY)) | LED_PLAY_GREEN;
@@ -494,11 +510,14 @@ static void synth_reset(void)
         synth_knob[i] = first[i];
 }
 
-static void synth_turn(int *knob)
+static void synth_turn(int *knob, uint32_t now)
 {
     for (unsigned i = 0; synth_on && i < SYNTH_KNOBS; ++i) {
+        if (!knob[i])
+            continue;
         synth_knob[i] = (uint8_t)clamp((int)synth_knob[i] + 5 * knob[i], 0, 100);
         knob[i] = 0;
+        show_synth((int)i, now);
     }
 }
 
@@ -510,6 +529,8 @@ static void toggle_play_along(uint32_t now)
         return;
     }
     teach_on = !teach_on;
+    if (machine_on)
+        stop_shows();
     teach_pos = 0;
     select_at = 0;
     song_card_at = 0;
@@ -540,6 +561,8 @@ static void play_my_tune(uint32_t now)
     show_card(words, CARD_ITEM, now);
 }
 
+#include "machine_panel.c"
+
 static void panel_input(void)
 {
     touch_poll();
@@ -559,7 +582,7 @@ static void panel_input(void)
         wake_up(now);
     if (synth_on)
         turned = preset || algo || select;       /* no click: the knobs themselves are heard */
-    synth_turn(knob);
+    synth_turn(knob, now);
     if (grown_up && select) {
         int step = clamp((screen_off ? -1 : (int)colour / 5) + select, -1, 20);
         screen_off = step < 0;
@@ -640,7 +663,7 @@ static void panel_input(void)
             plat_unlock(lock);
             select_at = 0;
             song_card_at = 0;
-            if (cc_state != CC_OFF || tune_playing)
+            if (cc_state != CC_OFF || tune_playing || machine_on)
                 stop_shows();         /* PLAY always stops what is going */
             else
                 toggle_song(now);
@@ -650,6 +673,11 @@ static void panel_input(void)
         } else if (i == B_SEQ && tune_playing) {
             wake_up(now);
             stop_shows();
+        } else if (i == B_SEQ && !song_playing) {
+            wake_up(now);
+            seq_down_at = now ? now : 1u;
+        } else if (machine_button(i, now)) {
+            continue;
         } else if (i == B_OCTDN || i == B_OCTUP) {
             shift_octave(i == B_OCTUP ? 1 : -1, now);
         } else if (i == B_HOME && grown_up) {
@@ -658,6 +686,7 @@ static void panel_input(void)
         } else if (i == B_GLO) {
             wake_up(now);
             synth_on = !synth_on;
+            show_synth(-1, now);
         } else if (i == B_ARP) {
             wake_up(now);
             chord_mode = !chord_mode;
@@ -665,11 +694,9 @@ static void panel_input(void)
             frame_pending = 1;
         } else {
             press_toy(i, now);
-            if (i == B_SEQ && !song_playing)
-                seq_down_at = now ? now : 1u;
         }
     }
-    /* A tap on REC plays along and a hold starts Copycat; SEQ's drum roll, held, leads into My tune. */
+    /* A tap on REC plays along and a hold starts Copycat; a tap on SEQ starts the music machine and a hold plays My tune. */
     if (rec_down_at && !(buttons & (1u << B_REC))) {
         rec_down_at = 0;
         toggle_play_along(now);
@@ -677,8 +704,9 @@ static void panel_input(void)
         rec_down_at = 0;
         start_copycat(now);
     }
-    if (!(buttons & (1u << B_SEQ))) {
+    if (seq_down_at && !(buttons & (1u << B_SEQ))) {
         seq_down_at = 0;
+        toggle_machine(now);
     } else if (seq_down_at && now - seq_down_at >= HOLD_MS) {
         seq_down_at = 0;
         play_my_tune(now);
@@ -707,7 +735,7 @@ static void panel_input(void)
     }
 
     uint32_t lock = plat_lock();
-    int playing = song_playing, replaying = tune_playing;
+    int playing = song_playing || machine_on, replaying = tune_playing;
     plat_unlock(lock);
     if (buttons || keys)
         last_touch = now;
@@ -802,6 +830,14 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "detune")) *got = synth_knob[SYNTH_DETUNE];
     else if (!strcmp(what, "feedback")) *got = synth_knob[SYNTH_FEEDBACK];
     else if (!strcmp(what, "cutoff")) *got = synth_knob[SYNTH_CUTOFF];
+    else if (!strcmp(what, "machine")) *got = machine_on;
+    else if (!strcmp(what, "machine_beat")) *got = machine_beat;
+    else if (!strcmp(what, "machine_bass")) *got = machine_bass;
+    else if (!strcmp(what, "machine_cloud")) *got = machine_cloud;
+    else if (!strcmp(what, "machine_speed")) *got = machine_speed;
+    else if (!strcmp(what, "machine_kept")) *got = machine_kept;
+    else if (!strcmp(what, "machine_bars")) *got = (int)machine_bars;
+    else if (!strcmp(what, "machine_changes")) *got = (int)machine_changes;
     else if (!strcmp(what, "wobble")) *got = synth_knob[SYNTH_WOBBLE];
     else if (!strcmp(what, "changes")) { *got = (int)changes; changes = 0; }
     else if (!strcmp(what, "loops")) *got = (int)song_loops;

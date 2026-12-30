@@ -40,11 +40,24 @@ static void show_card(const char *text, int kind, uint32_t now)
     frame_pending = 1;
 }
 
+/* GLO's synth: which knob was turned (-1: GLO itself), shown with all four, so that it is easy to see what is at nothing */
+static int synth_shown;
+static uint32_t synth_at;
+
+static void show_synth(int knob, uint32_t now)
+{
+    synth_shown = knob;
+    synth_at = now ? now : 1u;
+    meter_at = card_at = 0;
+    frame_pending = 1;
+}
+
 static void show_meter(const char *label, unsigned value, uint32_t now)
 {
     meter_label = label;
     meter_value = (uint8_t)value;
     meter_at = now ? now : 1u;
+    synth_at = 0;
     frame_pending = 1;
 }
 
@@ -239,6 +252,25 @@ static void song_card(uint32_t now)
     text_center(120, 176, f, songs[song].name, C_LIGHT);
 }
 
+static unsigned put_text(char *b, unsigned n, const char *s)
+{
+    while (*s && n < 38u)
+        b[n++] = *s++;
+    return n;
+}
+
+static unsigned put_num(char *b, unsigned n, uint32_t v)
+{
+    char d[10];
+    unsigned k = 0;
+    do d[k++] = (char)('0' + v % 10u); while ((v /= 10u) && k < 10u);
+    while (k && n < 38u)
+        b[n++] = d[--k];
+    return n;
+}
+
+#include "synth_card.c"
+
 static void cards(uint32_t now)
 {
     if (cc_state != CC_OFF)
@@ -256,6 +288,7 @@ static void cards(uint32_t now)
             word_card(120, 30, 1, card_text, C_YELLOW, C_DARK);
     }
     song_card(now);
+    synth_card(now);
     float ma = age_s(meter_at, now);
     if (meter_label && ma < 1.1f) {
         Xf screen = xf(0, 0, 1, 1, 0);
@@ -721,25 +754,8 @@ static void display_reset(void)
     have_previous = 0;
     frame_pending = 1;
     last_step = UINT32_MAX;
-    card_at = meter_at = 0;
+    card_at = meter_at = synth_at = 0;
     card_text = meter_label = NULL;
-}
-
-static unsigned put_text(char *b, unsigned n, const char *s)
-{
-    while (*s && n < 38u)
-        b[n++] = *s++;
-    return n;
-}
-
-static unsigned put_num(char *b, unsigned n, uint32_t v)
-{
-    char d[10];
-    unsigned k = 0;
-    do d[k++] = (char)('0' + v % 10u); while ((v /= 10u) && k < 10u);
-    while (k && n < 38u)
-        b[n++] = d[--k];
-    return n;
 }
 
 #include "version_gen.h"         /* APP_BUILD: the version in fm1.toml's id_prefix, written by build.sh */

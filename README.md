@@ -25,6 +25,8 @@ did nearly all of the work.
 - **Analog synths** (合成器): 锯齿琴 two fat saws, 酸酸琴 an acid bass, 云朵琴 a cloud of strings, 尖叫琴 a screaming sync lead and
   果冻琴 a wobbling jelly. Pressing a held key harder opens them up.
 - **Other songs**: Chinese, Basel, Swiss and German ones (below).
+- **A music machine**: SEQ starts a little band that makes up its own music, and the buttons change it (below).
+- **A fuller sound**: a smooth room instead of a tinny one, a chorus on strings, synths and ghosts, quiet sounds brought up beside loud ones, and synths that drift a little, like old ones.
 - **Songs to tear up**: hold a toy button while a song plays (below).
 - **Three strengths of snow**: snow, heavy snow with wind, and a blizzard.
 - **Favourites first**: animals, dinosaurs, vehicles (plane, then train), instruments (piano), then the rest.
@@ -38,15 +40,32 @@ did nearly all of the work.
 | ALGORITHM | The next one in the box |
 | SELECT, PLAY | Pick one of 20 songs, and play or stop it. It goes round and round, and the keys light up in time |
 | REC | Tap: the lit key is the next note of the song. Hold: a copy-me game |
-| SEQ | Hold to hear the last tune played on the keys |
+| SEQ | Tap: the [music machine](#the-music-machine) starts, or stops. Hold: the last tune played on the keys |
 | ARP | One note or a chord for each key |
 | OCT−, OCT+ | Lower, higher |
 | GLO | Turns the four knobs into a [synth](#glo-the-knobs-become-a-synth), and back |
 | KNOB1 to 4 | Weather (sun, rain, snow, heavy snow, blizzard, sunset, night), friends who sing along, silliness, echo |
 | MASTER | Volume, limited to about 70% |
-| The other buttons | Toy sounds, or, while a song plays, a way to tear it up |
+| The other buttons | Toy sounds. While a song plays, a way to tear it up; while the music machine plays, a way to change it |
 
-After a minute without a touch it dims and naps, and any key wakes it. A song nobody has touched for half an hour stops, too. KNOB1 all the way up is night, the darkest screen.
+After a minute without a touch it dims and naps, and any key wakes it. A song or a music machine nobody has touched for half an hour stops, too. KNOB1 all the way up is night, the darkest screen.
+
+### The music machine
+
+Tap SEQ, and a band plays music nobody has heard before: a tune in the sound picked now, a bass and drums. The tune is a loop of two
+bars that slowly rewrites itself, always on the white keys. Press the buttons and find out:
+
+| Press | What changes |
+|---|---|
+| FX | A whole new tune |
+| SEL | The next drums: rock, Latin, clapping, bongos, none |
+| ENV | The next bass: acid, plucked, tuba, none |
+| LFO | The speed: medium, fast, slow |
+| EDIT | Clouds of strings underneath, or not |
+| SAVE | Lit: the tune stays as it is. Dark: it goes on changing |
+
+What is played on the keys goes into the tune and comes round again. PRESETS and ALGORITHM change who plays it, KNOB1's weather
+changes its scale, and GLO works on all of it. SEQ or PLAY stops it.
 
 ### Tearing up a song
 
@@ -65,7 +84,7 @@ Start a song with PLAY, then hold a button. Let go, and the song carries on. Two
 ### GLO: the knobs become a synth
 
 Press GLO: it lights up, and the four knobs shape the whole sound, songs and keys alike. Press it again, and the sound glides back to
-clean and the knobs are weather, friends, silliness and echo again. GLO makes no sound and does nothing else. The knobs work on each other, as on an analog synth:
+clean and the knobs are weather, friends, silliness and echo again. GLO itself makes no sound. The knobs work on each other, as on an analog synth:
 
 | Knob | What it does | Turned up |
 |---|---|---|
@@ -74,7 +93,7 @@ clean and the knobs are weather, friends, silliness and echo again. GLO makes no
 | KNOB3 cutoff | One resonant low-pass filter | From under a blanket to wide open |
 | KNOB4 wobble | Moves the cutoff by itself | Slow waves, then a fast wub-wub |
 
-They stay where they were turned until a nap. The buttons that tear up a song still work on top.
+A card shows all four while one of them is turned, with its number: an empty bar is zero. They stay where they were turned until a nap. The buttons that tear up a song still work on top.
 
 ### For grown-ups
 
@@ -99,7 +118,7 @@ You need a computer with Chrome or Edge, and a USB cable that carries data.
 3. Press Connect, allow MIDI, and press Install. **Do not unplug it while it writes.** It restarts by itself.
 
 **Which version is on the FM-1?** For the first six seconds after it is switched on, the screen shows it at the bottom:
-`v7`. No number means version 1 or 2.
+`v8`. No number means version 1 or 2.
 
 The `wanjufang` download of a [build](https://github.com/sveitser/fm1-fun/actions/workflows/build.yml) is the firmware file alone (`wanjufang.fwsc`), for fm1-base's `fm1_install.py`. M-VAVE's
 M-UPGRADE program does not take it: version 3.11 wants a three-digit version number, and says "Invalid OTA firmware".
@@ -138,6 +157,8 @@ The firmware build needs the JieLi tools once: `.deps/fm1-base/tools/setup_toolc
 - **Change a roar.** `tools/make_roars.py`.
 - **Change a drawing.** `app/side.c` (animals and dinosaurs), `app/fasnacht.c`, `app/songpics.c`.
 - **Change a synth, or what GLO does.** `app/synth_sound.c`.
+- **Change the music machine.** `app/machine.c`: its scales, chords, drums and basses are tables at the top.
+- **Change the room, the chorus or the loudness.** `app/bus_sound.c`.
 - **Change a song.** `app/songs.c`; its picture is in `app/songpics.c`.
 
 ## Licence

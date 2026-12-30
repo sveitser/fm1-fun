@@ -3,7 +3,7 @@
 #define TUNE_MAX 64u
 #define TUNE_NEW (4u * 44118u)          /* this long without a key, and the next one starts a new tune */
 #define TUNE_GAP (5u * 44118u / 2u)     /* a longer pause than this plays back as this long */
-#define TUNE_LEAD (2 * 44118 / 5)       /* let the drum roll finish first */
+#define TUNE_LEAD (2 * 44118 / 5)       /* a breath before it starts */
 
 typedef struct { uint32_t at, began, length; uint8_t key, note, velocity; } TuneNote;
 
