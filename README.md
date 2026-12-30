@@ -7,14 +7,20 @@ Nothing can be saved, lost or broken.
 It is an unofficial fork of [Playroom](https://github.com/BrianGreenbaum/fm-1-playroom) by Brian Greenbaum, which
 did nearly all of the work.
 
-![Pony, Spinosaurus, Tyrannosaurus and Triceratops](docs/creatures.png)
+![Giraffe, Tyrannosaurus, Brachiosaurus and Pteranodon; a piper, a drummer, a Guggemusig player and a Waggis at Basel Fasnacht](docs/creatures.png)
 
 ## What is different from Playroom
 
-- **Mandarin.** All 81 names, and the four prompts of the copy-me game, are spoken and written in Mandarin (simplified characters).
-- **Dinosaurs** (恐龙): 棘龙 Spinosaurus, 霸王龙 Tyrannosaurus, 异龙 Allosaurus and 三角龙 Triceratops, each with its own roar, in tune.
-- **New animals**: 犀牛 rhino and 河马 hippo; the horse is a pony, 小马.
-- **Whole bodies.** Pony, rhino, lion, hippo and the dinosaurs are drawn side-on, head to tail.
+- **Mandarin.** All 97 names, and the four prompts of the copy-me game, are spoken and written in Mandarin (simplified characters).
+- **Dinosaurs** (恐龙): 棘龙 Spinosaurus, 霸王龙 Tyrannosaurus, 异龙 Allosaurus, 三角龙 Triceratops, 腕龙 Brachiosaurus, 梁龙 Diplodocus,
+  翼龙 Pteranodon and 风神翼龙 Quetzalcoatlus, each with its own roar, in tune.
+- **New animals**: 犀牛 rhino, 河马 hippo and 长颈鹿 giraffe; the horse is a pony, 小马.
+- **Whole bodies.** Pony, rhino, lion, hippo, giraffe and the dinosaurs are drawn side-on, head to tail.
+- **Basel Fasnacht** (狂欢节): 短笛 the piccolo, 巴塞尔鼓 the Basel drum (single stroke, flam, ruff, five-stroke roll, and a
+  long roll for as long as the key is held), 古格乐 the Guggemusig, never quite in tune, and 瓦吉斯 a Waggis who throws Räppli.
+- **Other songs**: Chinese, Basel, Swiss and German ones (below).
+- **Songs to tear up**: hold a toy button while a song plays (below).
+- **Three strengths of snow**: snow, heavy snow with wind, and a blizzard.
 - **Favourites first**: animals, dinosaurs, vehicles (plane, then train), instruments (piano), then the rest.
 
 ## The controls
@@ -22,18 +28,40 @@ did nearly all of the work.
 | Control | What it does |
 |---|---|
 | Keys | The creature sings that note. Bashing six at once starts a party |
-| PRESETS | The next box: 动物 animals, 恐龙 dinosaurs, 交通工具 vehicles, 乐器 instruments, 打鼓 drums, 海底世界 sea, 太空 space, 怪兽 monsters |
+| PRESETS | The next box: 动物 animals, 恐龙 dinosaurs, 交通工具 vehicles, 乐器 instruments, 打鼓 drums, 海底世界 sea, 太空 space, 怪兽 monsters, 狂欢节 Fasnacht (one click left of the animals) |
 | ALGORITHM | The next one in the box |
-| SELECT, PLAY | Pick one of 12 songs, and play or stop it. The keys light up in time |
+| SELECT, PLAY | Pick one of 19 songs, and play or stop it. The keys light up in time |
 | REC | Tap: the lit key is the next note of the song. Hold: a copy-me game |
 | SEQ | Hold to hear the last tune played on the keys |
 | ARP | One note or a chord for each key |
 | OCT−, OCT+ | Lower, higher |
-| KNOB1 to 4 | Weather, friends who sing along, silliness, echo |
+| KNOB1 to 4 | Weather (sun, rain, snow, heavy snow, blizzard, sunset, night), friends who sing along, silliness, echo |
 | MASTER | Volume, limited to about 70% |
-| The other buttons | Toy sounds |
+| The other buttons | Toy sounds, or, while a song plays, a way to tear it up |
 
 After a minute without a touch it dims and naps, and any key wakes it. KNOB1 all the way up is night, the darkest screen.
+
+### Tearing up a song
+
+Start a song with PLAY, then hold a button. Let go, and the song carries on. Two at once work too.
+
+| Hold | What happens to the song |
+|---|---|
+| FX | It sticks on one note, like a scratched record |
+| SEL | Twice as fast and an octave higher |
+| ENV | It runs down like a tape, and up again when you let go |
+| LFO | It swings up and down like a siren |
+| EDIT | Its notes come in any order |
+| SAVE | It runs backwards |
+| SEQ | It crackles like a broken radio |
+
+### The songs
+
+1. **Chinese**: 两只老虎, 小毛驴, 找朋友, 新年好, 茉莉花, 卖报歌
+2. **Basel**: Z'Basel an mym Rhy, Glaine Zottelbär (to the tune of "Ich bin ein dicker Tanzbär"), Rite, rite, Rössli
+3. **Swiss**: Det äne am Bergli, Es Buurebüebli, Vo Luzern gäge Wäggis, Ramseiers wei go grase
+4. **German**: Ich geh mit meiner Laterne, Das Krokodil vom Nil, Hopp, hopp, hopp, Schwäbsche Eisebahne, Alle meine Entchen
+5. 生日快乐, Happy Birthday
 
 ## Install
 
@@ -58,7 +86,7 @@ covers the rest. Read it before the first install, and back up any sounds you wa
 
 FM-1s sold since autumn 2026 have a newer flash chip. This firmware supports both chips; some older firmwares do not.
 
-This build has been tested in the simulator, not on a real FM-1. You install it at your own risk.
+An earlier version of this firmware runs on a real FM-1; each new build is tested in the simulator only. You install it at your own risk.
 
 ## Change it
 
@@ -77,7 +105,8 @@ The firmware build needs the JieLi tools once: `.deps/fm1-base/tools/setup_toolc
   `.flac` it replaces, then run `python3 tools/make_voice.py`. It needs ffmpeg and numpy.
 - **Change a word on the screen.** Edit it in `app/`, then run `python3 tools/make_zh_font.py` with a Noto Sans SC ExtraBold font file.
 - **Change a roar.** `tools/make_roars.py`.
-- **Change a drawing.** `app/side.c`.
+- **Change a drawing.** `app/side.c` (animals and dinosaurs), `app/fasnacht.c`, `app/songpics.c`.
+- **Change a song.** `app/songs.c`; its picture is in `app/songpics.c`.
 
 ## Licence
 

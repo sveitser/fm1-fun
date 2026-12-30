@@ -20,6 +20,10 @@ static uint32_t step_from, last_step = UINT32_MAX, shown_serial;   /* step_from:
 static uint32_t hit_at, key_at[NKEYS], slot_at[5], teach_ok_at, swap_at;
 static uint8_t hit_key_index, hit_slot, hit_black, hit_move;
 static uint32_t hit_count;
+
+#include "fasnacht.c"
+#include "songpics.c"
+
 static const char *card_text;
 static uint8_t card_kind;
 static uint32_t card_at;
@@ -68,6 +72,14 @@ static float wrapf(float x, float m) { return x - fm_floorf(x / m) * m; }
 static float age_s(uint32_t at, uint32_t now) { return at ? (float)(now - at) * .001f : 99.0f; }
 
 static struct { const char *word; uint32_t at; uint8_t paper, ink; } top;
+
+/* the word stands in the middle, or to the right of whoever is so tall that it would hide the face */
+static float top_x(void)
+{
+    int tall = (bank == BANK_ANIMALS && animal_order[items[BANK_ANIMALS]] == AN_GIRAFFE) || bank == BANK_FASNACHT ||
+               (bank == BANK_DINOS && (items[BANK_DINOS] == DINO_BRACHIO || items[BANK_DINOS] == DINO_QUETZ));
+    return tall ? 170.0f : 120.0f;
+}
 
 /* One word at a time at the top of the screen: the newest wins. */
 static void offer_top(const char *word, uint32_t at, float seconds, int paper, int inkc, uint32_t now)
@@ -187,7 +199,7 @@ static void effects(uint32_t now, float t)
             star_shape(&screen, x, y, 6, 2.5f, 4, u, C_YELLOW, 0);
         }
     } else if (bank == BANK_SPACE && wx_w[WX_SNOW] > .1f) {
-        unsigned n = (unsigned)(24.0f * wx_w[WX_SNOW]);
+        unsigned n = (unsigned)(24.0f * wx_w[WX_SNOW] * (float)knob_snow);
         for (unsigned i = 0; i < n; ++i) {
             uint32_t h = (i + 1u) * 2246822519u;
             float x = wrapf((float)(h % 240u) + (float)now * (.004f + (float)(h & 3u) * .002f), 240.0f);
@@ -207,7 +219,7 @@ static void effects(uint32_t now, float t)
             circle(&screen, x - r * .35f, y - r * .35f, r * .25f + .6f, C_LIGHT, 0);
         }
     } else if (bank == BANK_SEA && wx_w[WX_SNOW] > .1f) {           /* and snow is a glittery drift of sparkles */
-        unsigned n = (unsigned)(26.0f * wx_w[WX_SNOW]);
+        unsigned n = (unsigned)(26.0f * wx_w[WX_SNOW] * (float)knob_snow);
         static const uint8_t glints[4] = {C_LIGHT, C_YELLOW, C_LIGHT, C_PINK};
         for (unsigned i = 0; i < n; ++i) {
             uint32_t h = (i + 1u) * 2246822519u;
@@ -229,12 +241,28 @@ static void effects(uint32_t now, float t)
         }
     }
     if (wx_w[WX_SNOW] > .1f && bank != BANK_SPACE && bank != BANK_SEA) {
-        unsigned n = (unsigned)(30.0f * wx_w[WX_SNOW]);
+        static const uint8_t flakes[3] = {30, 110, 240};
+        static const float slant[3] = {0, .3f, .95f}, rush[3] = {1, 1.5f, 2.3f};
+        unsigned power = (unsigned)clamp(knob_snow, 1, 3) - 1u, n = (unsigned)((float)flakes[power] * wx_w[WX_SNOW]);
+        float gust = power == 2u ? .75f + .25f * fm_sin_turns(t * .23f) : 1.0f;
+        if (power == 2u)                             /* the storm itself, streaking past */
+            for (unsigned i = 0; i < 34u; ++i) {
+                uint32_t h = (i + 9u) * 2654435761u;
+                float x = 260.0f - wrapf((float)(h % 300u) + (float)now * (.42f + (float)(h >> 9 & 7u) * .03f), 300.0f), y = (float)(h >> 16 & 255u) - x * .22f + 20.0f;
+                stroke(&screen, x, y, x + 20.0f + (float)(h >> 24 & 15u), y - 8.0f, 2, C_LIGHT);
+            }
+        if (power) {                                 /* it piles up along the front of the stage */
+            float deep = (power == 2u ? 40.0f : 18.0f) * wx_w[WX_SNOW];
+            for (int i = 0; i < 6; ++i)
+                ellipse(&screen, (float)i * 48.0f, 243, 38, deep * (i & 1 ? 1.0f : .75f), C_LIGHT, 0);
+        }
         for (unsigned i = 0; i < n; ++i) {
             uint32_t h = (i + 1u) * 2246822519u;
-            float y = wrapf((float)(h >> 8 & 255u) + (float)now * (.025f + (float)(h & 7u) * .004f), 250.0f) - 8.0f;
+            float y = wrapf((float)(h >> 8 & 255u) + (float)now * (.025f + (float)(h & 7u) * .004f) * rush[power], 250.0f) - 8.0f;
             float x = (float)(h % 240u) + fm_sin_turns(t * .3f + (float)i * .17f) * 8.0f;
-            circle(&screen, x, y, 2.0f + (float)(h >> 3 & 1u), C_LIGHT, 0);
+            if (power)                               /* the wind blows it across */
+                x = wrapf(x - (y + (float)now * .05f) * slant[power] * gust, 250.0f) - 5.0f;
+            circle(&screen, x, y, 2.0f + (float)(h >> 3 & 1u) + (i % 4u ? 0 : (float)power * 1.6f), C_LIGHT, 0);
         }
     }
     /* Silly past a quarter: every note throws a little burst of confetti, more as the knob goes up */
@@ -372,7 +400,7 @@ static void song_card(uint32_t now, float t)
     Pose p = {.t = t};
     Xf pic = xf(120, 120.0f - 18.0f * k, .86f * k, .82f * k, 0);
     draw_song_picture(&pic, song, fm_sin_turns(t * .25f) * .06f, &p);
-    const felucca_font_t *f = zh_w(&FONT_M, songs[song].name) < 176 ? &FONT_M : &FONT_B;
+    const felucca_font_t *f = (uint8_t)songs[song].name[0] > 127u ? &FONT_M : &FONT_B;     /* FONT_M is capitals only */
     paper_still = 1;
     text_center(120, 176, f, songs[song].name, C_LIGHT);
 }
@@ -383,7 +411,7 @@ static void cards(uint32_t now)
     float t = (float)(now % 3600000u) * .001f;
     int banner = cc_state != CC_OFF ? copycat_banner(now) : song_banner(now);
     if (top.word && !item_card_up(now))
-        word_card(120, 34.0f + (float)banner, fm_minf(1.0f, .5f + age_s(top.at, now) * 8.0f), top.word, top.paper, top.ink);
+        word_card(top_x(), 34.0f + (float)banner, fm_minf(1.0f, .5f + age_s(top.at, now) * 8.0f), top.word, top.paper, top.ink);
     float ca = age_s(card_at, now);
     float limit = card_kind == CARD_BANK ? 1.2f : card_kind == CARD_SONG ? 1.6f : 1.2f;
     if (card_text && ca < limit) {
@@ -527,6 +555,14 @@ static Motion motion(uint32_t now, float t)
         if (pr * .85f > m.mouth)
             m.mouth = pr * .85f;
     }
+    /* the song being torn up tears at whoever sings it */
+    if (song_fx & 1u << MANGLE_STUTTER) m.dx += jitter(paper_step * 13u) * 16.0f;
+    if (song_fx & 1u << MANGLE_FAST) { m.scale *= .72f; m.lift += 10.0f * fm_fabsf(fm_sin_turns(t * 2.0f)); }
+    if (song_fx & 1u << MANGLE_TAPE) m.sq += .32f;
+    if (song_fx & 1u << MANGLE_WOBBLE) m.rot += .4f * fm_sin_turns(t * 1.3f);
+    if (song_fx & 1u << MANGLE_SCRAMBLE) m.flip = paper_step & 1u ? -1.0f : 1.0f;
+    if (song_fx & 1u << MANGLE_BACK) m.flip = -1.0f;
+    if (song_fx & 1u << MANGLE_CRUNCH) m.sq += jitter(paper_step * 29u) * .3f;
     return m;
 }
 
@@ -557,7 +593,10 @@ static void friends_layer(uint32_t now, const Pose *base)
         Pose ps = *base;
         ps.mouth = hit_count && a >= 0 && a < .45f ? .8f : 0;
         float sc = fm_fabsf(at[2]), y = at[1] - lift * sc * 2.2f;
-        if (kind == SRC_ANIMAL) {
+        if (bank == BANK_FASNACHT) {
+            Xf x = xf(at[0], y, at[2] * (1.0f + sq), sc * (1.0f - sq), 0);
+            draw_fasnacht(&x, items[BANK_FASNACHT], ps.mouth, &ps);
+        } else if (kind == SRC_ANIMAL) {
             Xf x = xf(at[0], y, at[2] * (1.0f + sq), sc * (1.0f - sq), 0);
             draw_animal(&x, idx, &ps);
         } else if (kind == SRC_INST) {
@@ -606,11 +645,11 @@ static void stage_animals(uint32_t now, float t)
             draw_animal(&side, who, &ps);
         }
     }
-    Xf body = xf(120 + m.dx + (animal == AN_RHINO ? 10.0f : animal == AN_ELEPHANT ? 6.0f : 0), 198.0f - m.lift, m.scale * (1.0f + m.sq) * m.flip, m.scale * (1.0f - m.sq), m.rot);
+    Xf body = xf(120 + m.dx + (animal == AN_RHINO ? 10.0f : animal == AN_ELEPHANT ? 6.0f : animal == AN_GIRAFFE ? 14.0f : 0), 198.0f - m.lift, m.scale * (1.0f + m.sq) * m.flip, m.scale * (1.0f - m.sq), m.rot);
     draw_animal(&body, animal, &p);
     friends_layer(now, &p);
     if (wx_w[WX_RAIN] > .5f && !sleeping) {        /* rainy: the star of the show holds up an umbrella */
-        static const uint8_t heights[ANIMAL_COUNT] = {110, 90, 95, 95, 100, 70, 80, 125, 90, 132, 70, 108, 120, 115, 105, 110, 108, 98};
+        static const uint8_t heights[ANIMAL_COUNT] = {110, 90, 95, 95, 100, 70, 80, 125, 90, 132, 70, 108, 120, 115, 105, 110, 108, 98, 118};
         /* in the animal's own frame (feet at y = 0, facing left): the arm starts at the chest and ends in a paw */
         float sx, sy, hx, hy, top = -(float)heights[animal] - 22.0f;
         int arm, paw;
@@ -689,12 +728,67 @@ static void stage_dinos(uint32_t now, float t)
     }
     Motion m = motion(now, t);
     Pose p = pose_now(now, t, &m);
-    float s = m.scale * .95f;
-    Xf body = xf(116.0f + m.dx, 206.0f - m.lift, s * (1.0f + m.sq) * m.flip, s * (1.0f - m.sq), m.rot * .6f);
+    float s = m.scale * (who == DINO_BRACHIO ? .88f : who == DINO_DIPLO ? .98f : .95f);
+    Xf body = xf((who == DINO_BRACHIO || who == DINO_QUETZ ? 128.0f : 116.0f) + m.dx, 206.0f - m.lift, s * (1.0f + m.sq) * m.flip, s * (1.0f - m.sq), m.rot * .6f);
     draw_dino(&body, who, &p);
     friends_layer(now, &p);
     if (a < .9f && !sleeping && !item_card_up(now))
         offer_top(dino_words[who], hit_at, .9f, C_LIGHT, C_DARK, now);
+}
+
+static void music_bubbles(uint32_t now);
+
+/* Fasnacht: the old town and its Münster, a great painted lantern, and Räppli (confetti) over every note */
+static void stage_fasnacht(uint32_t now, float t)
+{
+    sky(now, 0);
+    Xf screen = xf(0, 0, 1, 1, 0);
+    int who = items[BANK_FASNACHT];
+    float a = age_s(hit_at, now), any = panel_keys ? 1.0f : a < 1.2f ? 1.0f - a / 1.2f : 0;
+    paper_still = 1;
+    static const uint8_t house[5] = {C_CREAM, C_TAN, C_PINK, C_LIGHT, C_GOLD};
+    for (int i = 0; i < 6; ++i) {
+        float x = (float)i * 42.0f - 6.0f, h = 52.0f + (float)(i * 29 % 23);
+        if (i == 1 || i == 2) continue;                                              /* the Münster stands here */
+        rounded(&screen, x, 200 - h, 40, h, 1, house[i % 5], 0);
+        const float roof[6] = {x - 3, 201 - h, x + 43, 201 - h, x + 20, 178 - h};
+        poly(&screen, roof, 3, i & 1 ? C_BROWN : C_RED, 0);
+        for (int k = 0; k < 4; ++k)
+            rounded(&screen, x + 7.0f + 17.0f * (float)(k & 1), 208 - h + 22.0f * (float)(k / 2), 9, 12, 1, night_mode ? C_YELLOW : C_BLUE, 0);
+    }
+    Xf m0 = xf(76, 200, 1.02f, 1.02f, 0);
+    draw_minster(&m0);
+    rounded(&screen, -4, 198, 248, 50, 0, C_DGREY, 0);
+    for (int i = 0; i < 14; ++i)                                                     /* cobbles */
+        rounded(&screen, (float)(i % 7) * 38.0f - (float)(i / 7) * 16.0f, 211.0f + 14.0f * (float)(i / 7), 26, 6, 3, C_GREY, 0);
+    paper_still = 0;
+    Xf lamp = xf(208, 128, 1, 1, .05f * fm_sin_turns(t * .35f) + .05f * any * fm_sin_turns(t * 1.4f));
+    stroke(&lamp, 0, 34, 0, 86, 5, C_WOOD);                                          /* the lantern the clique carries */
+    rounded(&lamp, -24, -34, 48, 70, 6, C_YELLOW, 1);
+    rounded(&lamp, -24, -34, 48, 12, 4, C_RED, 0);
+    rounded(&lamp, -24, 24, 48, 12, 4, C_BLUE, 0);
+    circle(&lamp, 0, 1, 14, C_ORANGE, 0);
+    circle(&lamp, -5, -2, 2.4f, C_DARK, 0);
+    circle(&lamp, 5, -2, 2.4f, C_DARK, 0);
+    stroke(&lamp, -7, 5, 0, 9, 2.4f, C_DARK);
+    stroke(&lamp, 0, 9, 7, 5, 2.4f, C_DARK);
+    Motion m = motion(now, t);
+    Pose p = pose_now(now, t, &m);
+    float s = m.scale * .98f, beat = a < .45f ? 1.0f - a / .45f : 0;
+    if (hit_slot >= 3u && who == FAS_DRUM && panel_keys) beat = fm_maxf(beat, .8f);
+    Xf body = xf(118.0f + m.dx, 212.0f - m.lift * .7f, s * (1.0f + m.sq) * m.flip, s * (1.0f - m.sq), m.rot * .6f);
+    draw_fasnacht(&body, who, beat, &p);
+    friends_layer(now, &p);
+    for (unsigned i = 0; i < 26u && a < 1.8f && !sleeping; ++i) {                    /* Räppli fall on everybody */
+        uint32_t h = (hit_count * 97u + i + 1u) * 2654435761u;
+        float y = -12.0f + a * (120.0f + (float)(h >> 16 & 63u)) - (float)(h >> 24 & 31u);
+        Xf c = xf((float)(h % 240u) + 9.0f * fm_sin_turns(a + (float)i * .13f), y, 1, 1, a * 7.0f + (float)i);
+        rounded(&c, -4, -2.5f, 8, 5, 1, confetti[i % 6u], 0);
+    }
+    if (who != FAS_DRUM)
+        music_bubbles(now);
+    if (a < .9f && !sleeping && !item_card_up(now))
+        offer_top(fas_words[who], hit_at, .9f, C_LIGHT, C_DARK, now);
 }
 
 static void music_bubbles(uint32_t now)
@@ -1145,6 +1239,7 @@ static void display_frame(void)
     switch (bank) {
     case BANK_ANIMALS: stage_animals(now, t); break;
     case BANK_DINOS: stage_dinos(now, t); break;
+    case BANK_FASNACHT: stage_fasnacht(now, t); break;
     case BANK_INSTRUMENTS: stage_instruments(now, t); break;
     case BANK_DRUMS: stage_drums(now, t); break;
     case BANK_SEA: stage_sea(now, t); break;

@@ -1,8 +1,8 @@
-/* The favourites, side-on and whole, walking left: pony, rhino, lion and hippo, and the dinosaurs.
+/* The favourites, side-on and whole, walking left: pony, rhino, lion, hippo and giraffe, and the dinosaurs.
    Local units as in characters.c: feet on y = 0, up is negative; about 190 wide, 130 tall. */
 
-static const char *const dino_names[DINO_COUNT] = {"棘龙", "霸王龙", "异龙", "三角龙"};
-static const char *const dino_words[DINO_COUNT] = {"呜嗷！", "嗷呜！", "吼吼！", "哞呜！"};
+static const char *const dino_names[DINO_COUNT] = {"棘龙", "霸王龙", "异龙", "三角龙", "腕龙", "梁龙", "翼龙", "风神翼龙"};
+static const char *const dino_words[DINO_COUNT] = {"呜嗷！", "嗷呜！", "吼吼！", "哞呜！", "呜嗡！", "啪！", "呀呀！", "嗒嗒！"};
 
 /* a smooth closed outline through up to 16 points, as one cut piece */
 static void blob(const Xf *t, const float *p, unsigned n, int color, int shadow)
@@ -157,6 +157,40 @@ static void draw_hippo(const Xf *t, const Pose *p)
     side_eye(&h, -21, -22, 4.6f, p);
 }
 
+/* The giraffe: four long legs, a neck like a crane, and a purple tongue when it sings */
+static void draw_giraffe(const Xf *t, const Pose *p)
+{
+    float sway = fm_sin_turns(p->t * .22f), sing = p->mouth;
+    stroke(t, 50, -82, 62, -56 + 3 * sway, 3.5f, C_GOLD);
+    ellipse(t, 63, -51 + 3 * sway, 4, 8, C_BROWN, 0);
+    side_leg(t, -14, -60, 11, C_TAN, C_BROWN);
+    side_leg(t, 36, -60, 11, C_TAN, C_BROWN);
+    BLOB(t, C_GOLD, 1, -34, -88, -10, -92, 22, -86, 48, -78, 54, -64, 40, -50, 8, -50, -20, -54, -36, -68);
+    side_leg(t, -26, -66, 12, C_GOLD, C_BROWN);
+    side_leg(t, 46, -66, 12, C_GOLD, C_BROWN);
+    Xf n = xf_child(t, -26, -78, .04f * sway + .07f * sing);
+    BLOB(&n, C_BROWN, 0, 6, -18, -6, -44, -14, -72, -10, -74, 0, -46, 12, -20);                                /* the mane */
+    BLOB(&n, C_GOLD, 1, 14, -8, 0, -28, -10, -52, -16, -76, -28, -74, -26, -48, -18, -20, -8, 6, 10, 12);
+    static const float spots[11][5] = {{-20, -78, 9, 7, 0}, {0, -82, 9, 6, 0}, {20, -76, 10, 7, 0}, {38, -70, 7, 7, 0}, {-8, -64, 8, 6, 0},
+                                       {12, -61, 8, 6, 0}, {30, -58, 6, 5, 0}, {-3, -10, 6, 7, 1}, {-9, -30, 5, 7, 1}, {-17, -45, 4, 6, 1}, {-20, -62, 4, 6, 1}};
+    for (int i = 0; i < 11; ++i)
+        ellipse(spots[i][4] > 0 ? &n : t, spots[i][0], spots[i][1], spots[i][2], spots[i][3], C_BROWN, 0);
+    Xf h = xf_child(&n, -23, -74, .16f * sing);
+    for (int i = 0; i < 2; ++i) {                                                                          /* its two little horns */
+        stroke(&h, 0.0f + 7.0f * (float)i, -10, 1.0f + 8.0f * (float)i, -23, 3.5f, C_GOLD);
+        circle(&h, 1.0f + 8.0f * (float)i, -24, 3.6f, C_BROWN, 0);
+    }
+    BLOB(&h, C_GOLD, 0, 10, -9, 18, -17, 27, -15, 20, -7, 11, -3);                                             /* an ear */
+    if (sing > .12f) {
+        BLOB(&h, C_BROWN, 0, -6, 4, -28, 5, -30, 9 + 7 * sing, -8, 12 + 5 * sing);
+        BLOB(&h, C_PURPLE, 0, -18, 7, -32, 7 + 4 * sing, -42, 12 + 9 * sing, -38, 15 + 9 * sing, -20, 13);
+    }
+    BLOB(&h, C_GOLD, 1, 14, -4, 6, -13, -6, -13, -18, -6, -32, -4, -36, 3, -30, 8, -14, 7, 4, 9, 13, 5);
+    BLOB(&h, C_CREAM, 0, -22, -3, -33, -3, -35, 3, -29, 7, -20, 5);
+    circle(&h, -31, 0, 1.6f, C_DARK, 0);
+    side_eye(&h, -4, -4, 4.2f, p);
+}
+
 /* ---- dinosaurs ---- */
 
 /* The three big hunters share a build: two strong legs, a long tail held up, small arms and a jaw that opens.
@@ -254,10 +288,131 @@ static void draw_trike(const Xf *t, const Pose *p)
     side_eye(&h, -14, -5, 4.8f, p);
 }
 
+/* The two long-necks. Brachiosaurus: front legs longer than the back ones, its neck straight up like a tower.
+   Diplodocus: neck and tail stretched out level, and the tail cracks like a whip on every note. */
+static void draw_longneck(const Xf *t, int who, const Pose *p)
+{
+    int tall = who == DINO_BRACHIO, skin = tall ? C_PURPLE : C_TAN, dark = tall ? C_DGREY : C_BROWN;
+    float roar = p->mouth, sway = fm_sin_turns(p->t * .22f);
+    if (tall) {
+        BLOB(t, skin, 1, 44, -76, 70, -58, 96, -30 - 4 * sway, 88, -26, 64, -40, 44, -44);                        /* a short tail */
+        side_leg(t, -14, -52, 20, dark, C_LIGHT);
+        side_leg(t, 34, -44, 20, dark, C_LIGHT);
+    } else {
+        float crack = roar * 34.0f, swing = 5.0f * sway;
+        BLOB(t, skin, 1, 34, -70, 58, -64, 80, -60 - crack * .5f, 98, -66 - crack - swing, 110, -92 - crack - swing,
+             95, -58 - crack * .8f, 78, -50 - crack * .3f, 56, -48, 36, -40);
+        side_leg(t, -12, -40, 18, dark, C_LIGHT);
+        side_leg(t, 30, -42, 18, dark, C_LIGHT);
+    }
+    /* the neck, from the shoulders to the head, swaying a little */
+    Xf n = tall ? xf_child(t, -26, -76, .035f * sway + .05f * roar) : xf_child(t, -34, -58, .04f * sway + .08f * roar);
+    float hx = tall ? -26.0f : -56.0f, hy = tall ? -78.0f : -34.0f;
+    if (tall)
+        BLOB(&n, skin, 1, 22, -12, 2, -30, -10, -56, -14, -82, -28, -84, -30, -66, -26, -38, -18, -10, -8, 14, 14, 10);
+    else
+        BLOB(&n, skin, 1, 18, -14, -12, -20, -36, -34, -54, -44, -62, -36, -50, -22, -28, -4, 0, 14, 16, 14);
+    Xf h = xf_child(&n, hx, hy, .12f * roar);
+    if (roar > .12f)
+        BLOB(&h, C_RED, 0, 4, 2, -20, 2, -22, 8 + 8 * roar, 0, 10);
+    if (tall) {                                                                                            /* a round dome over the nose */
+        BLOB(&h, skin, 0, 6, 4, -16, 5 + 10 * roar, -24, 9 + 10 * roar, -14, 13 + 8 * roar, 6, 12);
+        BLOB(&h, skin, 1, 12, -6, 2, -14, -8, -20, -16, -14, -28, -6, -30, 3, -14, 5, 10, 8);
+        circle(&h, -26, -4, 1.8f, C_DARK, 0);
+        side_eye(&h, -5, -6, 4, p);
+    } else {
+        BLOB(&h, skin, 0, 6, 3, -16, 4 + 9 * roar, -26, 7 + 9 * roar, -14, 11 + 7 * roar, 6, 9);
+        BLOB(&h, skin, 1, 10, -7, -4, -11, -18, -8, -32, -4, -34, 3, -16, 4, 8, 6);
+        circle(&h, -29, -3, 1.6f, C_DARK, 0);
+        side_eye(&h, -6, -4, 3.6f, p);
+    }
+    if (tall) {
+        BLOB(t, skin, 1, -40, -84, -14, -94, 18, -88, 46, -74, 58, -54, 40, -34, 6, -34, -24, -40, -44, -56);
+        BLOB(t, C_PINK, 0, -30, -48, 0, -46, 34, -46, 20, -36, -10, -36);
+        for (int i = 0; i < 5; ++i)
+            circle(t, -18.0f + 14.0f * (float)i, -80.0f + (float)(i * i) * .9f + (float)(i & 1) * 8.0f, 4.5f - .4f * (float)i, C_PINK, 0);
+        side_leg(t, -28, -62, 22, skin, C_LIGHT);
+        side_leg(t, 44, -50, 22, skin, C_LIGHT);
+    } else {
+        BLOB(t, skin, 1, -40, -68, -16, -78, 14, -80, 40, -70, 50, -52, 34, -34, 4, -30, -22, -34, -42, -48);
+        for (int i = 0; i < 7; ++i) {                                                                      /* a row of little spines */
+            float x = -26.0f + 11.0f * (float)i, y = -73.0f - 5.0f * fm_sin_turns((float)i * .083f);
+            TRI(t, C_ORANGE, x - 5, y + 2, x + 5, y + 2, x + 1, y - 9);
+        }
+        for (int i = 0; i < 4; ++i)
+            stroke(t, -20.0f + 15.0f * (float)i, -66, -17.0f + 15.0f * (float)i, -54, 5, C_BROWN);
+        side_leg(t, -24, -46, 20, skin, C_LIGHT);
+        side_leg(t, 38, -48, 20, skin, C_LIGHT);
+    }
+}
+
+/* Pteranodon, in the air: it beats its wings, faster when it screeches */
+static void draw_pteranodon(const Xf *t, const Pose *p)
+{
+    float beat = fm_sin_turns(p->t * (.55f + 1.1f * p->mouth)), w = 34.0f + 40.0f * beat;
+    ellipse(t, 4, -2, 34 - 5 * beat, 4, C_SH, 0);                                                          /* its shadow on the ground */
+    Xf b = xf_child(t, 0, -86.0f + 7.0f * beat, .04f * beat);
+    BLOB(&b, C_BROWN, 0, -8, -6, 4, -22 - w * .55f, 40, -24 - w * .9f, 74, -4 - w * .75f, 48, -6 - w * .4f, 28, 2);  /* the far wing */
+    stroke(&b, 34, 6, 56, 16 - 3 * beat, 4, C_ORANGE);                                                     /* feet trail behind */
+    stroke(&b, 34, 8, 52, 24 - 3 * beat, 4, C_ORANGE);
+    BLOB(&b, C_ORANGE, 1, -28, -10, -6, -14, 20, -8, 42, 4, 22, 14, -8, 14, -28, 4);
+    BLOB(&b, C_CREAM, 0, -20, 4, 0, 4, 22, 6, 6, 12, -12, 11);
+    BLOB(&b, C_ORANGE, 1, -18, -8, -16, -20 - w * .5f, 4, -30 - w * .85f, 42, -24 - w * 1.1f, 90, 2 - w, 60, -8 - w * .62f, 44, -14 - w * .28f, 22, 6);
+    stroke(&b, -13, -6, -11, -18 - w * .5f, 5, C_BROWN);                                                    /* arm and long finger */
+    stroke(&b, -11, -18 - w * .5f, 40, -20 - w * 1.05f, 4, C_BROWN);
+    stroke(&b, 40, -20 - w * 1.05f, 84, 1 - w, 3, C_BROWN);
+    Xf h = xf_child(&b, -30, -10, .1f + .16f * p->mouth);
+    BLOB(&h, C_ORANGE, 0, 12, -4, 0, -12, -10, -8, -6, 6, 10, 12);
+    BLOB(&h, C_RED, 1, -10, -16, 4, -22, 26, -40, 46, -52, 32, -30, 10, -10, -4, -6);                        /* the crest */
+    if (p->mouth > .12f)
+        TRI(&h, C_RED, -14, 0, -60, 4, -14, 8 + 12 * p->mouth);
+    BLOB(&h, C_YELLOW, 0, -8, 0, -34, 5 + 11 * p->mouth, -60, 8 + 20 * p->mouth, -34, 10 + 12 * p->mouth, -8, 8);
+    BLOB(&h, C_YELLOW, 0, -10, -10, -34, -5, -66, 3, -36, 4, -10, 3);
+    BLOB(&h, C_ORANGE, 0, 6, -10, -8, -17, -18, -10, -16, 0, -4, 4, 6, 2);
+    side_eye(&h, -8, -7, 3.8f, p);
+}
+
+/* Quetzalcoatlus, on the ground: as tall as a giraffe, walking on its folded wings */
+static void draw_quetz(const Xf *t, const Pose *p)
+{
+    float sway = fm_sin_turns(p->t * .25f), gape = p->mouth * (.6f + .4f * fm_sin_turns(p->t * 5.0f));
+    float lift = 16.0f * p->mouth;
+    BLOB(t, C_DGREY, 0, 2, -78, 40, -104 - lift, 78, -124 - lift, 56, -86, 26, -62);                         /* the far wing, folded up */
+    stroke(t, 14, -66, 26, -34, 7, C_DGREY);
+    stroke(t, 26, -34, 20, -2, 5, C_DGREY);
+    BLOB(t, C_LIGHT, 1, -26, -94, -4, -96, 22, -82, 38, -62, 24, -52, -2, -58, -24, -72);
+    stroke(t, 24, -62, 38, -32, 9, C_LIGHT);                                                                /* the near leg */
+    stroke(t, 38, -32, 32, -3, 6, C_LIGHT);
+    stroke(t, 32, -2, 22, -1, 5, C_ORANGE);
+    /* the near wing: arm down to its three fingers, then the long wing finger folded up past the back */
+    BLOB(t, C_BLUE, 1, -20, -84, -4, -76, -16, -30, -18, -6, 8, -52, 40, -92 - lift, 64, -122 - lift, 36, -110 - lift, 4, -94);
+    stroke(t, -14, -82, -4, -48, 8, C_LIGHT);
+    stroke(t, -4, -48, -20, -5, 7, C_LIGHT);
+    for (int i = 0; i < 3; ++i)
+        stroke(t, -20, -4, -30.0f + 5.0f * (float)i, -1, 3, C_ORANGE);
+    Xf n = xf_child(t, -18, -86, .04f * sway);
+    BLOB(&n, C_LIGHT, 1, 10, -8, -6, -28, -16, -52, -30, -56, -30, -42, -18, -16, -4, 8);                     /* the neck */
+    BLOB(&n, C_ORANGE, 0, -8, -20, -17, -44, -26, -46, -20, -24, -10, -8);
+    Xf h = xf_child(&n, -24, -52, .1f * gape);
+    BLOB(&h, C_RED, 1, -6, -10, 4, -26, 18, -30, 16, -14, 6, -4);                                            /* a short crest */
+    if (gape > .1f)
+        TRI(&h, C_RED, -10, 2, -56, 12, -8, 8 + 14 * gape);
+    BLOB(&h, C_GOLD, 0, -4, 3, -34, 12 + 16 * gape, -70, 24 + 28 * gape, -34, 18 + 18 * gape, -4, 11);
+    BLOB(&h, C_YELLOW, 1, -4, -9, -34, -2, -74, 18, -36, 11, -4, 5);
+    BLOB(&h, C_LIGHT, 0, 10, -8, 0, -15, -12, -10, -14, 0, -4, 7, 8, 6);
+    side_eye(&h, -4, -4, 4, p);
+}
+
 static void draw_dino(const Xf *t, int who, const Pose *p)
 {
     if (who == DINO_TRIKE)
         draw_trike(t, p);
+    else if (who == DINO_BRACHIO || who == DINO_DIPLO)
+        draw_longneck(t, who, p);
+    else if (who == DINO_PTERO)
+        draw_pteranodon(t, p);
+    else if (who == DINO_QUETZ)
+        draw_quetz(t, p);
     else
         draw_hunter(t, who, p);
 }

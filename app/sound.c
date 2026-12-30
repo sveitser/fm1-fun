@@ -165,7 +165,7 @@ static volatile int render_stereo_flag;
 static volatile int headphones_in;
 
 /* Read by the render, written by the panel. */
-volatile uint8_t knob_size = 50, knob_silly, knob_night = 10, knob_echo, knob_friends;
+volatile uint8_t knob_size = 50, knob_silly, knob_night = 10, knob_echo, knob_friends, knob_snow = 1;
 volatile uint8_t active_pressure;
 
 /* Note events for the picture, filled by both the keys and the song player. */
@@ -175,6 +175,7 @@ volatile uint32_t note_serial;
 /* The song player runs on the audio clock. */
 volatile int song_playing;
 volatile unsigned song_index, song_pos;
+volatile uint8_t song_fx;
 static uint32_t song_samples_left, song_gate_left;
 static int song_source_kind, song_source_idx;
 
@@ -368,9 +369,9 @@ static float note_pan;      /* stereo pan for the next sound_note_on (-1..+1) */
 
 /* Level trims, measured: each sound's loudest single note at full velocity, brought to the same peak
    (about 0.30 of full scale at the voice mix), so chords, friends and songs stack with headroom. */
-static const float trim_animal[CALL_COUNT] = {0.70f, 0.70f, 0.68f, 0.68f, 0.68f, 0.70f, 0.70f, 0.70f, 0.70f, 0.70f, 0.71f, 0.68f, 0.68f, 0.68f, 0.70f, 0.68f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f};
-static const float trim_inst[INST_COUNT] = {0.94f, 1.30f, 0.23f, 1.15f, 0.71f, 0.97f, 1.30f, 0.83f, 0.83f, 0.83f, 1.30f, 1.30f};
-static const float trim_kit[KIT_COUNT] = {0.78f, 0.82f, 1.17f, 0.87f, 0.66f, 0.72f, 0.91f, 0.70f};
+static const float trim_animal[CALL_COUNT] = {0.70f, 0.70f, 0.68f, 0.68f, 0.68f, 0.70f, 0.70f, 0.70f, 0.70f, 0.70f, 0.71f, 0.68f, 0.68f, 0.68f, 0.70f, 0.68f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f};
+static const float trim_inst[INST_COUNT] = {0.94f, 1.30f, 0.23f, 1.15f, 0.71f, 0.97f, 1.30f, 0.83f, 0.83f, 0.83f, 1.30f, 1.30f, 0.94f, 0.88f, 1.03f};
+static const float trim_kit[KIT_COUNT] = {0.78f, 0.82f, 1.17f, 0.87f, 0.66f, 0.72f, 0.91f, 0.70f, 0.42f};
 static const float trim_vehicle[VEH_COUNT] = {0.86f, 0.70f, 1.30f, 0.70f, 0.59f, 0.97f, 0.68f, 0.86f, 2.40f};
 static const float trim_sea[SEA_COUNT] = {0.88f, 1.50f, 1.30f, 0.65f, 1.43f, 1.50f};
 static const float trim_monster[MON_COUNT] = {1.50f, 1.43f, 1.59f, 1.11f, 1.29f, 1.67f};
@@ -473,6 +474,20 @@ void sound_note_on(int owner, int kind, int idx, int note, float velocity, int c
             break;
         case INST_CLARINET:
             v->rel_mul = release_step(.12f);
+            break;
+        case INST_PICCOLO:                   /* the Basel piccolo sounds an octave above the keys, and bites */
+            v->freq *= 2.0f;
+            v->env[0] = 1.0f; v->mul[0] = fm_expf(-40.0f * INV_RATE);      /* the chiff */
+            v->rel_mul = release_step(.1f);
+            break;
+        case INST_GUGGE:                     /* trumpet, trombone and sousaphone, none quite in tune, over a bass drum */
+            v->env[0] = 1.0f; v->mul[0] = fm_expf(-13.0f * INV_RATE);      /* the drum */
+            v->env[1] = 1.012f + .008f * vrand(&v->rng);                   /* this note's own mistuning */
+            v->env[2] = .5f * (.989f + .009f * vrand(&v->rng));
+            v->rel_mul = release_step(.16f);
+            break;
+        case INST_WAGGIS:                    /* a cheeky voice down a very long nose */
+            v->rel_mul = release_step(.08f);
             break;
         default:   /* INST_MUSICBOX */
             v->freq *= 2.0f;
@@ -603,7 +618,9 @@ void sound_note_on(int owner, int kind, int idx, int note, float velocity, int c
         v->slot = (uint8_t)slot;
         v->aux = fm_exp2f((spread + semis) * (1.0f / 12.0f));
         const Drum *d = &kits[idx][slot];
-        if (idx == KIT_STEEL) {
+        if (idx == KIT_BASEL) {
+            v->rel_mul = 1.0f;               /* its strokes are played one by one in render_fasnacht */
+        } else if (idx == KIT_STEEL) {
             v->env[0] = 1.0f; v->mul[0] = fm_expf(-3.2f * INV_RATE);
             v->env[1] = 1.0f; v->mul[1] = fm_expf(-10.0f * INV_RATE);
         } else {
@@ -817,6 +834,8 @@ static inline __attribute__((always_inline)) float sample_read(const int8_t *s, 
     else    { out_l[(n)] += _s; } \
 } while (0)
 
+#include "fasnacht_sound.c"
+
 /* Outer space and Monsters run from the flash (the RAM code region is full): render_voice calls this through a
    pointer, since a direct jump from RAM does not reach the flash. Same locals and EMIT as render_voice. */
 static void render_far(Voice *v, unsigned frames, float *out_l, float *out_r, int st, float vib, float press,
@@ -825,7 +844,9 @@ static void render_far(Voice *v, unsigned frames, float *out_l, float *out_r, in
 {
     float t = *t_io, rel = *rel_io;
     uint32_t rng = *rng_io;
-    if (v->kind == SRC_SPACE) {
+    if (v->kind == SRC_INST || v->kind == SRC_DRUM) {
+        render_fasnacht(v, frames, out_l, out_r, st, vib, press, vel, gl, gr, gate, cut, rel_mul, &t, &rel, &rng);
+    } else if (v->kind == SRC_SPACE) {
         float dt0 = v->freq * INV_RATE * vib * (1.0f + .06f * press);
         if (press > 0.0f) vel *= 1.0f + .22f * press;
         switch (v->idx) {
@@ -1132,7 +1153,9 @@ C1_CODE static void render_voice(Voice *v, unsigned index, unsigned frames, floa
     if (c1_fabsf(v->aux) < 1e-9f && v->kind == SRC_INST && v->idx == INST_SAX) v->aux = 0.0f;
     if (c1_fabsf(v->bp) < 1e-9f) v->bp = 0.0f;
 
-    if (v->kind == SRC_ANIMAL) {
+    if ((v->kind == SRC_INST && v->idx >= INST_BANK) || (v->kind == SRC_DRUM && v->idx == KIT_BASEL)) {
+        render_far_ptr(v, frames, out_l, out_r, st, vib, press, vel, gl, gr, gate, cut, rel_mul, &t, &rel, &rng);
+    } else if (v->kind == SRC_ANIMAL) {
         const int8_t *smp = v->smp;
         uint32_t len = v->len;
         float pos = v->pos;
@@ -2173,44 +2196,90 @@ static float toy_sample(Toy *y)
     return out;
 }
 
+/* The note the song is on: its own, or while it is scrambled some other of its notes */
+static uint32_t song_dice = 1;
+static float song_bend = 1.0f, tape = 1.0f, wobble_t;
+static uint32_t stutter_left;
+#define FX(what) ((unsigned)song_fx >> MANGLE_##what & 1u)
+
 static void song_trigger(void)
 {
     const Song *s = &songs[song_index];
     unsigned i = song_pos;
+    if (FX(SCRAMBLE)) {
+        song_dice = song_dice * 1664525u + 1013904223u;
+        i = (song_dice >> 16) % s->count;
+    }
+    int note = song_note(s, i);
     sound_note_off(SONG_OWNER);
-    sound_note_on(SONG_OWNER, song_source_kind, song_source_idx, song_note(s, i), .82f * friends_norm(), 1);
+    sound_note_on(SONG_OWNER, song_source_kind, song_source_idx, note, .82f * friends_norm(), 1);
     sound_friends_off(31);
-    sound_friends_on(31, song_source_kind, song_source_idx, song_note(s, i), .82f);
-    float ms = (float)s->unit_ms * (float)song_len(s, i);
+    sound_friends_on(31, song_source_kind, song_source_idx, note, .82f);
+    float ms = (float)s->unit_ms * (float)song_len(s, song_pos);
     song_samples_left = (uint32_t)(ms * SAMPLE_RATE * .001f);
     song_gate_left = song_samples_left * 4u / 5u;
 }
 
+/* Tape: the reel is held back and runs up again when it is let go. Fast: everything twice as fast and an octave up.
+   Wobble: the pitch swings like a siren. Returns how much of the song's time passes in this block. */
+static float song_pull(unsigned frames)
+{
+    float dt = (float)frames * INV_RATE;
+    tape += ((FX(TAPE) ? .1f : 1.0f) - tape) * fm_minf(1.0f, dt * (FX(TAPE) ? 3.5f : 9.0f));
+    if (fm_fabsf(tape - 1.0f) < .002f) tape = 1.0f;
+    wobble_t = FX(WOBBLE) ? wobble_t + dt * 2.6f : 0.0f;
+    if (wobble_t > 64.0f) wobble_t -= 64.0f;
+    float speed = tape * (FX(FAST) ? 2.0f : 1.0f);
+    song_bend = speed * (FX(WOBBLE) ? fm_exp2f(.6f * fast_sin_turns_i(wobble_t)) : 1.0f);
+    return speed;
+}
+
 static void song_tick(unsigned frames)
 {
-    if (!song_playing)
+    if (!song_playing) {
+        song_bend = tape = 1.0f;
         return;
+    }
+    unsigned passed = (unsigned)((float)frames * song_pull(frames)) + 1u;
 
+    if (FX(STUTTER)) {                /* the needle sticks: the same note again and again, and the song waits */
+        if (stutter_left > passed) {
+            stutter_left -= passed;
+        } else {
+            stutter_left = (uint32_t)(.09f * SAMPLE_RATE);
+            song_trigger();
+        }
+        return;
+    }
+    stutter_left = 0;
     if (song_gate_left) {
-        song_gate_left = song_gate_left > frames ? song_gate_left - frames : 0;
+        song_gate_left = song_gate_left > passed ? song_gate_left - passed : 0;
         if (!song_gate_left) {
             sound_note_off(SONG_OWNER);
             sound_friends_off(31);
         }
     }
-    if (song_samples_left > frames) {
-        song_samples_left -= frames;
+    if (song_samples_left > passed) {
+        song_samples_left -= passed;
         return;
     }
-    if (++song_pos >= songs[song_index].count) {
+    if (FX(BACK)) {                   /* backwards, round past the start if he keeps holding */
+        song_pos = (song_pos ? song_pos : songs[song_index].count) - 1u;
+    } else if (++song_pos >= songs[song_index].count) {
         song_playing = 0;
         song_pos = 0;
+        song_bend = tape = 1.0f;
         sound_note_off(SONG_OWNER);
         toy_start(TOY_TADA);
         return;
     }
     song_trigger();
 }
+#undef FX
+
+#ifdef PLAT_HOST
+int song_slowed(void) { return (int)(song_bend * 100.0f); }
+#endif
 
 void song_set_source(int kind, int idx)
 {
@@ -2446,6 +2515,14 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
     float gain = (float)master_q12 * (1.0f / 4096.0f) * 8300000.0f;
 
     /* Precompute per-voice silly pitch swoop and check if core 1 has any odd voices to render. */
+    static unsigned crunch_left;
+    static float crunch_l, crunch_r, wind_t;
+    int crunch = song_playing && (song_fx >> MANGLE_CRUNCH & 1u);
+    if (!crunch) crunch_left = 0;
+    wind_t += (float)frames * INV_RATE;
+    if (wind_t > 100.0f) wind_t -= 100.0f;                         /* both gusts fit a whole number of times */
+    float wind = .5f + .3f * fast_sin_turns_i(wind_t * .23f) + .2f * fast_sin_turns_i(wind_t * .61f);
+
     int any_odd = 0, any_even = 0;
     for (unsigned i = 0; i < VOICE_COUNT; ++i) {
         if (!voices[i].on)
@@ -2460,6 +2537,8 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
             }
             vv *= fm_exp2f(oct);
         }
+        if (voices[i].owner == SONG_OWNER || (voices[i].owner >= FRIEND_OWNER && ((voices[i].owner - FRIEND_OWNER) & 31u) == 31u))
+            vv *= song_bend;
         voices[i].block_vib = vv;
         if (i & 1u) any_odd = 1;
         else any_even = 1;
@@ -2759,6 +2838,25 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
                 yl += amb;
                 if (st) yr += amb;
             }
+        }
+
+        if (amb_env > .001f && !amb_space && !amb_sea && knob_snow > 1u && wx[WX_SNOW] > 0.0f) {   /* the wind of a real snowstorm */
+            rain_lp += (.03f + .05f * wind) * (frand() - rain_lp);
+            rain_lp2 += .012f * (rain_lp - rain_lp2);
+            float amb = (rain_lp - rain_lp2) * (knob_snow > 2u ? .75f : .3f) * (.25f + wind) * wx[WX_SNOW] * amb_env;
+            yl += amb;
+            if (st) yr += amb;
+        }
+
+        /* Crunch: the sound held for a few samples and cut into coarse steps */
+        if (crunch) {
+            if (!crunch_left--) {
+                crunch_left = 9;
+                crunch_l = (float)(int32_t)(yl * 14.0f + (yl < 0 ? -.5f : .5f)) * (1.0f / 14.0f);
+                crunch_r = (float)(int32_t)(yr * 14.0f + (yr < 0 ? -.5f : .5f)) * (1.0f / 14.0f);
+            }
+            yl = crunch_l;
+            yr = crunch_r;
         }
 
         /* Spoken names: duck music gently while speaking. */

@@ -17,7 +17,7 @@ static const uint8_t cc_melody_keys[CC_PADS] = {7, 9, 11, 14, 16}, cc_drum_keys[
 
 static const uint8_t *copycat_pads(void)
 {
-    return bank == BANK_DRUMS && items[BANK_DRUMS] != KIT_STEEL ? cc_drum_keys : cc_melody_keys;
+    return on_drum_keys() ? cc_drum_keys : cc_melody_keys;
 }
 
 static uint32_t copycat_pad_mask(void)

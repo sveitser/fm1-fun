@@ -28,11 +28,11 @@ enum { BIRD_SONG, BIRD_DUCK, BIRD_CHICK, BIRD_OWL, BIRD_ROOSTER };
 
 static const char *const animal_names[ANIMAL_COUNT] = {
     "奶牛", "鸭子", "小猫", "小狗", "绵羊", "青蛙", "小鸟", "狮子",
-    "小猪", "小马", "小鸡", "猫头鹰", "大象", "驴子", "山羊", "公鸡", "犀牛", "河马",
+    "小猪", "小马", "小鸡", "猫头鹰", "大象", "驴子", "山羊", "公鸡", "犀牛", "河马", "长颈鹿",
 };
 static const char *const animal_words[ANIMAL_COUNT] = {
     "哞！", "嘎嘎！", "喵！", "汪汪！", "咩！", "呱呱！", "啾啾！", "吼！",
-    "哼哼！", "咴咴！", "叽叽！", "咕咕！", "呜！", "啊呃！", "咩咩！", "喔喔喔！", "呼哧！", "哼哧！",
+    "哼哼！", "咴咴！", "叽叽！", "咕咕！", "呜！", "啊呃！", "咩咩！", "喔喔喔！", "呼哧！", "哼哧！", "嗯嗯！",
 };
 
 static const Quad quads[ANIMAL_COUNT] = {
@@ -431,6 +431,8 @@ static void draw_animal(const Xf *t, int animal, const Pose *p)
         draw_lion(t, p);
     else if (animal == AN_HIPPO)
         draw_hippo(t, p);
+    else if (animal == AN_GIRAFFE)
+        draw_giraffe(t, p);
     else if (animal == AN_FROG)
         draw_frog(t, p);
     else if (animal == AN_DUCK || animal == AN_BIRD || animal == AN_CHICK || animal == AN_OWL || animal == AN_ROOSTER)

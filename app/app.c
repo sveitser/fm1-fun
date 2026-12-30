@@ -1,15 +1,15 @@
 /* Wanjufang (玩具房), a Mandarin fork of Playroom: a toy firmware for the M-VAVE FM-1.
-   PRESET picks a bank of sounds (Animals, Instruments, Drums, Vehicles, Under the sea, Outer space, Monsters), ALGORITHM picks who plays,
+   PRESET picks a bank of sounds (animals, dinosaurs, vehicles, instruments, drums, sea, space, monsters, Fasnacht), ALGORITHM picks who plays,
    SELECT picks a song, PLAY plays it in that sound, REC plays along with it (the next key lights up).
    K1-K4 are Weather, Friends, Silly and Echo.
-   Every other button is a toy sound. Nothing is ever saved. */
+   Every other button is a toy sound, and tears up the song while one plays. Nothing is ever saved. */
 #include <stddef.h>
 #include "fastmath.h"
 #include "sound.h"
 
-enum { BANK_ANIMALS, BANK_DINOS, BANK_VEHICLES, BANK_INSTRUMENTS, BANK_DRUMS, BANK_SEA, BANK_SPACE, BANK_MONSTERS, BANK_COUNT };
-static const char *const bank_names[BANK_COUNT] = {"动物", "恐龙", "交通工具", "乐器", "打鼓", "海底世界", "太空", "怪兽"};
-static const uint8_t bank_sizes[BANK_COUNT] = {ANIMAL_COUNT, DINO_COUNT, VEH_COUNT, INST_COUNT, KIT_COUNT, SEA_COUNT, SPACE_COUNT, MON_COUNT};
+enum { BANK_ANIMALS, BANK_DINOS, BANK_VEHICLES, BANK_INSTRUMENTS, BANK_DRUMS, BANK_SEA, BANK_SPACE, BANK_MONSTERS, BANK_FASNACHT, BANK_COUNT };   /* Fasnacht last: one turn left of the animals */
+static const char *const bank_names[BANK_COUNT] = {"动物", "恐龙", "交通工具", "乐器", "打鼓", "海底世界", "太空", "怪兽", "狂欢节"};
+static const uint8_t bank_sizes[BANK_COUNT] = {ANIMAL_COUNT, DINO_COUNT, VEH_COUNT, INST_BANK, KIT_BANK, SEA_COUNT, SPACE_COUNT, MON_COUNT, FAS_COUNT};
 
 #define NAP_MS 60000u
 #define DEEP_NAP_MS 120000u          /* two minutes into a nap: lowest backlight, every light off */
@@ -42,7 +42,7 @@ static uint32_t previous_lights = UINT32_MAX, previous_keys = UINT32_MAX, previo
 
 /* The order ALGORITHM turns through: the favourites first. A bank without one goes in its own order. */
 static const uint8_t animal_order[ANIMAL_COUNT] = {
-    AN_PONY, AN_RHINO, AN_LION, AN_HIPPO, AN_ELEPHANT, AN_DOG, AN_CAT, AN_DUCK, AN_COW, AN_FROG, AN_PIG, AN_SHEEP,
+    AN_PONY, AN_RHINO, AN_LION, AN_HIPPO, AN_GIRAFFE, AN_ELEPHANT, AN_DOG, AN_CAT, AN_DUCK, AN_COW, AN_FROG, AN_PIG, AN_SHEEP,
     AN_CHICK, AN_ROOSTER, AN_BIRD, AN_OWL, AN_DONKEY, AN_GOAT,
 };
 static const uint8_t vehicle_order[VEH_COUNT] = {
@@ -72,10 +72,22 @@ static void current_source(int *kind, int *idx)
     case BANK_INSTRUMENTS: *kind = SRC_INST; *idx = item; break;
     case BANK_DRUMS: *kind = SRC_DRUM; *idx = item; break;
     case BANK_SEA: *kind = SRC_SEA; *idx = item; break;
+    case BANK_FASNACHT:
+        *kind = item == FAS_DRUM ? SRC_DRUM : SRC_INST;
+        *idx = item == FAS_DRUM ? KIT_BASEL : item == FAS_PICCOLO ? INST_PICCOLO : item == FAS_GUGGE ? INST_GUGGE : INST_WAGGIS;
+        break;
     case BANK_SPACE: *kind = SRC_SPACE; *idx = item; break;
     case BANK_MONSTERS: *kind = SRC_MONSTER; *idx = item; break;
     default: *kind = SRC_VEHICLE; *idx = item; break;
     }
+}
+
+/* a kit whose five sounds sit on the drum keys (the steel drum plays every key) */
+static int on_drum_keys(void)
+{
+    int kind, idx;
+    current_source(&kind, &idx);
+    return kind == SRC_DRUM && idx != KIT_STEEL;
 }
 
 static void toy_visual(int kind, uint32_t now);
@@ -88,7 +100,7 @@ static const char *item_name(void)
 {
     int kind, idx;
     current_source(&kind, &idx);
-    return bank == BANK_DINOS ? dino_names[items[bank]] : kind == SRC_ANIMAL ? animal_names[idx] : kind == SRC_INST ? instrument_names[idx] :
+    return bank == BANK_DINOS ? dino_names[items[bank]] : bank == BANK_FASNACHT ? fas_names[items[bank]] : kind == SRC_ANIMAL ? animal_names[idx] : kind == SRC_INST ? instrument_names[idx] :
            kind == SRC_VEHICLE ? vehicle_names[idx] : kind == SRC_SEA ? sea_names[idx] :
            kind == SRC_SPACE ? space_names[idx] :
            kind == SRC_MONSTER ? monster_names[idx] : kit_names[idx];
@@ -110,6 +122,7 @@ void app_init(void)
     knob_friends = 0;
     knob_silly = 0;
     knob_night = 10;
+    knob_snow = 1;
     knob_echo = 0;
     panel_buttons = panel_keys = 0;
     sleeping = was_playing = 0;
@@ -201,7 +214,7 @@ static void say_name(int clip)
 
 static int item_clip(void)
 {
-    static const uint8_t first[BANK_COUNT] = {VOICE_ANIMALS, VOICE_DINOS, VOICE_VEHICLES, VOICE_INSTRUMENTS, VOICE_DRUMS, VOICE_SEA, VOICE_SPACE, VOICE_MONSTERS};
+    static const uint8_t first[BANK_COUNT] = {VOICE_ANIMALS, VOICE_DINOS, VOICE_VEHICLES, VOICE_INSTRUMENTS, VOICE_DRUMS, VOICE_SEA, VOICE_SPACE, VOICE_MONSTERS, VOICE_FASNACHT};
     return first[bank] + items[bank];
 }
 
@@ -258,6 +271,22 @@ static void key_down(unsigned key, unsigned velocity, uint32_t now)
     }
 }
 
+/* While a song plays, seven of the toy buttons tear it up for as long as they are held (MANGLE_* in sound.h) */
+static const int8_t mangle_of[NB] = {
+    [B_FX] = MANGLE_STUTTER + 1, [B_SEL] = MANGLE_FAST + 1, [B_ENV] = MANGLE_TAPE + 1, [B_LFO] = MANGLE_WOBBLE + 1,
+    [B_EDIT] = MANGLE_SCRAMBLE + 1, [B_SAVE] = MANGLE_BACK + 1, [B_SEQ] = MANGLE_CRUNCH + 1,
+};
+
+static void mangle_song(uint32_t buttons)
+{
+    unsigned fx = 0;
+    if (song_playing)
+        for (unsigned i = 0; i < NB; ++i)
+            if (mangle_of[i] && buttons & 1u << i)
+                fx |= 1u << (mangle_of[i] - 1);
+    song_fx = (uint8_t)fx;
+}
+
 static void press_toy(unsigned button, uint32_t now)
 {
     static const uint8_t toy_of[NB] = {
@@ -266,6 +295,12 @@ static void press_toy(unsigned button, uint32_t now)
         [B_REC] = TOY_ZAP, [B_OCTDN] = TOY_SLIDE_DOWN, [B_OCTUP] = TOY_SLIDE_UP,
     };
     int kind = toy_of[button];
+    if (song_playing && mangle_of[button]) {
+        static const char *const words[MANGLE_COUNT] = {"卡卡卡！", "快快快！", "慢吞吞！", "晃啊晃！", "乱啦！", "倒着唱！", "沙沙沙！"};
+        wake_up(now);
+        show_card(words[mangle_of[button] - 1], CARD_ITEM, now);
+        return;
+    }
     if (button == B_HOME) {
         if (!sleeping)
             fall_asleep(now);
@@ -365,7 +400,7 @@ static void update_lights(uint32_t now, uint32_t buttons, uint32_t keys)
             lit |= 1u << target;          /* steady and full: Brian preferred solid to blinking */
         dim = 0;
         glow = 0;
-    } else if (bank == BANK_DRUMS && items[BANK_DRUMS] != KIT_STEEL) {
+    } else if (on_drum_keys()) {
         mid |= DRUM_KEYS;                 /* only the drum keys glow; the rest are dark and silent */
         dim = 0;
     } else {
@@ -520,13 +555,17 @@ static void panel_input(void)
     }
     /* K1 weather, K2 friends, K3 silly, K4 echo (Brian's order) */
     if (knob[0]) {
-        /* five weathers, one per click: no in-between stops */
+        /* five weathers, one per click: no in-between stops. Snow has three clicks: snow, heavy snow, a blizzard */
         static const char *const weather_names[5] = {"晴天", "下雨", "下雪", "日落", "夜晚"};
-        int zone = clamp(((int)knob_night - 10 + 10) / 20 + (knob[0] > 0 ? 1 : -1), 0, 4);
+        static const char *const snow_names[3] = {"下雪", "大雪", "暴风雪"};
+        int zone = (int)knob_night / 20, stop = zone + (zone > 2 ? 2 : zone == 2 ? (int)knob_snow - 1 : 0);
+        stop = clamp(stop + (knob[0] > 0 ? 1 : -1), 0, 6);
+        zone = stop < 2 ? stop : stop > 4 ? stop - 2 : 2;
+        knob_snow = (uint8_t)(zone == 2 ? stop - 1 : 1);
         knob_night = (uint8_t)(10 + zone * 20);
         static const char *const space_weather[5] = {"晴天", "流星雨", "星尘", "日落", "夜晚"};
         static const char *const sea_weather[5] = {"阳光", "泡泡", "闪闪", "日落", "深海"};
-        show_meter(bank == BANK_SPACE ? space_weather[zone] : bank == BANK_SEA ? sea_weather[zone] : weather_names[zone], knob_night, now);
+        show_meter(bank == BANK_SPACE ? space_weather[zone] : bank == BANK_SEA ? sea_weather[zone] : zone == 2 ? snow_names[knob_snow - 1] : weather_names[zone], (unsigned)(6 + stop * 14), now);
     }
     if (knob[1]) {
         /* friends, one per click, up to four */
@@ -567,7 +606,7 @@ static void panel_input(void)
             frame_pending = 1;
         } else {
             press_toy(i, now);
-            if (i == B_SEQ)
+            if (i == B_SEQ && !song_playing)
                 seq_down_at = now ? now : 1u;
         }
     }
@@ -585,6 +624,7 @@ static void panel_input(void)
         seq_down_at = 0;
         play_my_tune(now);
     }
+    mangle_song(buttons);
     copycat_tick(now);
 
     for (unsigned i = 0; changed && i < NKEYS; ++i) {
@@ -707,6 +747,10 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "silly")) *got = knob_silly;
     else if (!strcmp(what, "night")) *got = knob_night;
     else if (!strcmp(what, "echo")) *got = knob_echo;
+    else if (!strcmp(what, "snow")) *got = knob_snow;
+    else if (!strcmp(what, "song_pos")) *got = (int)song_pos;
+    else if (!strcmp(what, "song_fx")) *got = song_fx;
+    else if (!strcmp(what, "slow")) *got = song_slowed();
     else if (!strcmp(what, "toys")) *got = sound_active_toys();
     else if (!strcmp(what, "voices")) *got = sound_active_voices();
     else if (!strcmp(what, "notes")) *got = (int)note_serial;

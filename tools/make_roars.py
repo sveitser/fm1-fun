@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthesise the calls nobody recorded for us: rhino, hippo and the four dinosaurs.
+"""Synthesise the calls nobody recorded for us: rhino, hippo, giraffe and the eight dinosaurs.
 
 Each is a throat (a rough pulse train through moving formants) plus breath, written like the other calls as 8-bit
 mu-law at 11025 Hz in sounds/animals, with its steady pitch in roots.json, so that it plays in tune on the keys.
@@ -82,6 +82,39 @@ CALLS["allo"] = 57, join((call(.26, 57, [(0, -3), (.2, 0), (.8, 0), (1, -2)], SN
 # Triceratops: a low, round bellow through the nose, half cow and half horn
 low = [([(0, 300), (.35, 430), (1, 300)], 60, 1.0), ([(0, 760), (.35, 980), (1, 740)], 100, .7), ([(0, 1900), (1, 1800)], 260, .25)]
 CALLS["trike"] = 55, call(1.1, 55, [(0, -4), (.2, 0), (.75, 0), (1, -3)], [(0, 0), (.1, .9), (.35, 1), (.7, .9), (1, 0)], low, .25, 26, .12, .35, 1.8, 9)
+
+# Brachiosaurus: a long, deep, singing call, like a whale on land
+sing = [([(0, 210), (.3, 340), (.7, 300), (1, 200)], 45, 1.0), ([(0, 560), (.3, 820), (1, 520)], 80, .75), ([(0, 1500), (.3, 1750), (1, 1400)], 200, .3)]
+CALLS["brachio"] = 48, call(1.25, 48, [(0, -5), (.2, 0), (.5, 0), (.62, 2), (.72, 0), (1, -5)], [(0, 0), (.08, .9), (.4, 1), (.75, .9), (1, 0)], sing, .15, 22, .1, .4, 1.7, 11)
+
+
+def whip(seconds):
+    """a tail swung through the air, faster and faster, then the crack"""
+    n, rng = int(seconds * SR), np.random.default_rng(5)
+    u = np.linspace(0, 1, n)
+    swish = formant(rng.normal(0, 1, n), 300 + 1700 * u ** 3, 260) * u ** 3
+    crack = np.zeros(n)
+    k = int(.72 * n)
+    crack[k:] = rng.normal(0, 1, n - k) * np.exp(-np.arange(n - k) / SR * 45)
+    swish[k:] = 0
+    return .45 * swish / np.abs(swish).max() + crack / np.abs(crack).max()
+
+
+# Diplodocus: a soft moo, and then its tail cracks like a whip
+CALLS["diplo"] = 52, join((call(.62, 52, [(0, -3), (.2, 0), (.8, 0), (1, -2)], [(0, 0), (.08, 1), (.75, .85), (1, 0)], sing, .12, 20, .1, .3, 1.6, 12), 0, .85),
+                          (whip(.42), .0, 1))
+# Pteranodon: two hoarse screeches high over the sea
+screech = [([(0, 1100), (.3, 1700), (1, 1200)], 160, 1.0), ([(0, 2300), (.3, 3100), (1, 2400)], 300, .9), ([(0, 4100), (1, 3900)], 500, .4)]
+CALLS["ptero"] = 74, join((call(.24, 74, [(0, -3), (.25, 0), (.7, 0), (1, -4)], SNAP, screech, .55, 62, .5, .2, 2.4, 13), 0, .85),
+                          (call(.42, 74, [(0, -3), (.12, 0), (.7, 0), (1, -6)], [(0, 0), (.06, 1), (.6, .9), (1, 0)], screech, .6, 58, .55, .2, 2.4, 14), .04, 1))
+# Quetzalcoatlus: as tall as a giraffe: it claps its great beak like a stork, then croaks
+beak = [([(0, 900), (1, 800)], 120, 1.0), ([(0, 2300), (1, 2200)], 260, .8)]
+croak = [([(0, 480), (.3, 640), (1, 460)], 100, 1.0), ([(0, 1150), (.3, 1500), (1, 1050)], 170, .8), ([(0, 2500), (1, 2400)], 320, .4)]
+CALLS["quetz"] = 59, join(*[(call(.03, 59, [(0, 0), (1, 0)], [(0, 1), (.3, .5), (1, 0)], beak, 0, 30, 3.0, seed=20 + k), .022, .55 + .08 * k) for k in range(5)],
+                          (call(.55, 59, [(0, -3), (.12, 0), (.7, 0), (1, -5)], [(0, 0), (.06, 1), (.6, .9), (1, 0)], croak, .65, 44, .4, .4, 2.6, 21), .02, 1))
+# giraffe: a low hum through the nose, with a little lift at the end
+hum = [([(0, 260), (.5, 330), (1, 300)], 50, 1.0), ([(0, 820), (1, 900)], 90, .4), ([(0, 1900), (1, 2000)], 220, .16)]
+CALLS["giraffe"] = 55, call(.85, 55, [(0, -2), (.18, 0), (.7, 0), (1, 3)], [(0, 0), (.1, 1), (.7, .9), (1, 0)], hum, .1, 24, .06, .25, 1.4, 22)
 
 
 def main(preview=None):

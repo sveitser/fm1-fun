@@ -96,14 +96,18 @@ static void set_daylight(int knob)
 {
     if (knob < 0) knob = 0;
     if (knob > 100) knob = 100;
-    if (sky_time == (uint8_t)knob)
+    static uint8_t sky_snow = 1;
+    if (sky_time == (uint8_t)knob && sky_snow == knob_snow)
         return;
+    sky_snow = knob_snow;
     sky_time = (uint8_t)knob;
     weather_weights(knob, wx_w);
     float c[9] = {0};
     for (unsigned i = 0; i < WX_COUNT; ++i)
         for (unsigned k = 0; k < 9; ++k)
             c[k] += (float)weather_rgb[i][k] * wx_w[i];
+    for (unsigned k = 0; k < 3; ++k)                 /* heavy snow darkens the sky, a blizzard more */
+        c[k] *= 1.0f - (sky_snow > 2u ? .42f : sky_snow > 1u ? .2f : 0) * wx_w[WX_SNOW];
     day_bg = swap16(RGB((uint8_t)(c[0] + .5f), (uint8_t)(c[1] + .5f), (uint8_t)(c[2] + .5f)));
     day_gr = swap16(RGB((uint8_t)(c[3] + .5f), (uint8_t)(c[4] + .5f), (uint8_t)(c[5] + .5f)));
     day_sh = swap16(RGB((uint8_t)(c[6] + .5f), (uint8_t)(c[7] + .5f), (uint8_t)(c[8] + .5f)));
@@ -278,12 +282,18 @@ static uint32_t zh_next(const char **s)
 
 static const ZhGlyph *zh_glyph(unsigned size, uint32_t code)
 {
-    unsigned lo = 0, hi = ZH_CHARS;
+    unsigned lo = zh_first[size], end = zh_first[size + 1u], hi = end;
     while (lo < hi) {
         unsigned mid = (lo + hi) / 2u;
-        if (zh_codes[mid] < code) lo = mid + 1u; else hi = mid;
+        if (zh_glyphs[mid].code < code) lo = mid + 1u; else hi = mid;
     }
-    return lo < ZH_CHARS && zh_codes[lo] == code ? &zh_glyphs[size * ZH_CHARS + lo] : NULL;
+    return lo < end && zh_glyphs[lo].code == code ? &zh_glyphs[lo] : NULL;
+}
+
+/* the plain letter under an umlaut (Swiss and German song names), or 0: Barlow draws the letter, zh_text the two dots */
+static char umlaut(uint32_t code)
+{
+    return code == 0xE4u ? 'a' : code == 0xF6u ? 'o' : code == 0xFCu ? 'u' : 0;
 }
 
 static int zh_w(const felucca_font_t *f, const char *s)
@@ -291,6 +301,8 @@ static int zh_w(const felucca_font_t *f, const char *s)
     int w = 0;
     while (*s) {
         uint32_t code = zh_next(&s);
+        if (umlaut(code))
+            code = (uint8_t)umlaut(code);
         char one[2] = {(char)code, 0};
         const ZhGlyph *g = code < 0x80u ? NULL : zh_glyph(zh_size(f), code);
         w += code < 0x80u ? text_w(f, one) : g ? g->step : 0;
@@ -309,13 +321,42 @@ static void zh_text(int x, int y, const felucca_font_t *f, const char *s, uint16
             x = cv_text(x, y, f, one, rgb);
             continue;
         }
+        if (umlaut(code)) {
+            char one[2] = {umlaut(code), 0};
+            int x0 = x, w = text_w(f, one), d = f->h / 8 > 2 ? f->h / 8 : 2;
+            x = cv_text(x, y, f, one, rgb);
+            for (int side = -1; side <= 1; side += 2)
+                for (int j = 0; j < d; ++j)
+                    for (int k = 0; k < d; ++k) {
+                        int px = x0 + w / 2 + side * d - (side < 0 ? d - 1 : 0) + k, py = y + f->h / 7 + j;
+                        if (px >= 0 && px < SCREEN_W && py >= 0 && py < SCREEN_H)
+                            cv_px[py * SCREEN_W + px] = swap16(rgb);
+                    }
+            continue;
+        }
         const ZhGlyph *g = zh_glyph(size, code);
         if (!g)
             continue;
-        const uint8_t *bits = zh_bits + g->at;
-        for (int j = 0, i = 0; j < g->h; ++j)
-            for (int k = 0; k < g->w; ++k, ++i) {
-                int a = bits[i >> 2] >> ((i & 3) * 2) & 3, px = x + g->x + k, py = top + g->y + j;
+        /* each pixel's grey is unpacked from the odds beside the four before it: see unsqueeze in tools/make_zh_font.py */
+        const uint8_t *in = zh_bits + g->at;
+        uint32_t code_x = in[0] | (uint32_t)in[1] << 8 | (uint32_t)in[2] << 16;
+        uint8_t row[42] = {0};                 /* the greys above, and from k on the left ones of this row; [0] is outside */
+        in += 3;
+        for (int j = 0; j < g->h; ++j) {
+            unsigned left = 0, corner = 0;
+            for (int k = 0; k < g->w; ++k) {
+                unsigned above = row[k + 1];
+                const uint8_t *odds = zh_odds[left | above << 2 | corner << 4 | (k + 1 < g->w ? (unsigned)row[k + 2] : 0u) << 6];
+                unsigned slot = code_x & 255u;
+                int a = slot < odds[0] ? 0 : slot < odds[1] ? 1 : slot < odds[2] ? 2 : 3;
+                unsigned from = a ? odds[a - 1] : 0u, to_odds = a < 3 ? odds[a] : 256u;
+                code_x = (to_odds - from) * (code_x >> 8) + slot - from;
+                while (code_x < 4096u)
+                    code_x = code_x << 8 | *in++;
+                corner = above;
+                row[k + 1] = (uint8_t)a;
+                left = (unsigned)a;
+                int px = x + g->x + k, py = top + g->y + j;
                 if (!a || px < 0 || px >= SCREEN_W || py < 0 || py >= SCREEN_H)
                     continue;
                 uint16_t *to = &cv_px[py * SCREEN_W + px];
@@ -323,6 +364,7 @@ static void zh_text(int x, int y, const felucca_font_t *f, const char *s, uint16
                     ng = (gr * a + (bg >> 5 & 63) * (3 - a)) / 3, nb = (b * a + (bg & 31) * (3 - a)) / 3;
                 *to = swap16((uint16_t)(nr << 11 | ng << 5 | nb));
             }
+        }
         x += g->step;
     }
 }

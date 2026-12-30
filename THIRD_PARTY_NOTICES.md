@@ -6,12 +6,12 @@
 - **JieLi AC79 AIoT SDK** package components, copyright Zhuhai Jieli Technology Co., Ltd. The build uses the SDK's `uboot.boot`, `cfg_tool.bin` and `eq_cfg_hw.bin`. [SDK source](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) · [Apache-2.0 text](licenses/Apache-2.0.txt).
 - **Barlow Semi Condensed**, copyright The Barlow Project Authors. [SIL Open Font License 1.1 and copyright notice](licenses/Barlow-OFL-1.1.txt).
 
-- **Noto Sans SC** ExtraBold, copyright Adobe: 268 characters of it, drawn as small pictures in `app/zh_font_gen.h`. [SIL Open Font License 1.1](licenses/NotoSansSC-OFL-1.1.txt).
+- **Noto Sans SC** ExtraBold, copyright Adobe: 286 characters of it, drawn as small pictures in `app/zh_font_gen.h`. [SIL Open Font License 1.1](licenses/NotoSansSC-OFL-1.1.txt).
 
 ## Sounds and songs
 
 - Sixteen animal calls in `sounds/animals/` were generated for Playroom with Google Gemini, then trimmed, denoised and converted to 8-bit mu-law by `tools/pick_calls.py`.
-- The calls of the rhino, the hippo and the four dinosaurs are synthesised by `tools/make_roars.py`.
-- The 85 Mandarin clips in `sounds/voice/` (packed into `app/voice_gen.h` by `tools/make_voice.py`) were spoken by [Kokoro-82M v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (Apache-2.0), run by `tools/speak_names.py`. Playroom's English voice is not included.
-- Every instrument, drum, vehicle, Under the Sea and toy sound is synthesized in `app/sound.c`.
-- All 12 songs in `app/songs.c` (eight traditional nursery melodies and four Christmas carols) are in the public domain.
+- The calls of the rhino, the hippo, the giraffe and the eight dinosaurs are synthesised by `tools/make_roars.py`.
+- The 101 Mandarin clips in `sounds/voice/` (packed into `app/voice_gen.h` by `tools/make_voice.py`) were spoken by [Kokoro-82M v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (Apache-2.0), run by `tools/speak_names.py`. Playroom's English voice is not included.
+- Every instrument, drum, vehicle, Under the Sea and toy sound is synthesized in `app/sound.c`, and the Fasnacht instruments in `app/fasnacht_sound.c`.
+- The 19 melodies in `app/songs.c` are traditional, or by composers who died more than 70 years ago: 卖报歌 by Nie Er (1912–1935), "Z'Basel an mym Rhy" by Franz Abt (1819–1885), "Vo Luzern gäge Wäggis" by Johann Lüthi (1832), "Hopp, hopp, hopp" by Carl Gottlieb Hering (1766–1853). Our sources give the others as traditional or anonymous. Only melodies are used, no words or arrangements.

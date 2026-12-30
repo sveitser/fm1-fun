@@ -7,6 +7,10 @@
   "root": null,
   "voiced": 0.35
  },
+ "brachio": {
+  "root": 48.0,
+  "voiced": 1.0
+ },
  "cat": {
   "root": 75.57,
   "voiced": 1.0
@@ -18,6 +22,10 @@
  "cow": {
   "root": 54.57,
   "voiced": 0.84
+ },
+ "diplo": {
+  "root": 52.0,
+  "voiced": 1.0
  },
  "dog": {
   "root": null,
@@ -39,6 +47,10 @@
   "root": 96.22,
   "voiced": 1.0
  },
+ "giraffe": {
+  "root": 55.0,
+  "voiced": 1.0
+ },
  "goat": {
   "root": null,
   "voiced": 0.02
@@ -46,10 +58,6 @@
  "hippo": {
   "root": 50.0,
   "voiced": 1.0
- },
- "pony": {
-  "root": 94.04,
-  "voiced": 0.64
  },
  "lion": {
   "root": 57.05,
@@ -66,6 +74,18 @@
  "pig_alt": {
   "root": null,
   "voiced": 0.0
+ },
+ "pony": {
+  "root": 94.04,
+  "voiced": 0.64
+ },
+ "ptero": {
+  "root": 74.0,
+  "voiced": 1.0
+ },
+ "quetz": {
+  "root": 59.0,
+  "voiced": 1.0
  },
  "rhino": {
   "root": 52.0,
