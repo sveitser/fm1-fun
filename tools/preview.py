@@ -24,8 +24,9 @@ GUIDE = """<section class="help" aria-label="What to try">
     <li><b>Keys</b>: the creature sings that note. Six at once start a party.</li>
     <li><b>PLAY</b>: a song. <b>SELECT</b> picks which of the 20. It goes round until you press PLAY again.</li>
     <li><b>Hold REC</b>: a copy-me game.</li>
-    <li><b>SEQ</b>: a music machine that makes up its own tune. <b>FX, SEL, ENV, LFO, EDIT, SAVE</b> change it, and so do the keys.</li>
-    <li><b>Hold SEQ</b>: hear your own tune again.</li></ul></div>
+    <li><b>SEQ</b>: the band. <b>FX, SEL, ENV, LFO, EDIT</b> are the decks of a wagon: press a dark one and somebody gets on and plays.
+      Press again to rest, hold to get off. <b>PRESETS, ALGORITHM</b> swap the player, <b>KNOB1 to 4</b> change tune, notes, height and speed.</li>
+    <li><b>SAVE</b> hooks on another wagon, <b>SELECT</b> walks along the train, <b>PLAY</b> runs all of it, <b>REC</b> keeps what the keys just played.</li></ul></div>
   <div><h2>Choose</h2><ul>
     <li><b>PRESETS</b>: animals, dinosaurs, vehicles, instruments, analog synths, drums, sea, space, monsters, Basel Fasnacht.</li>
     <li><b>ALGORITHM</b>: the next one in the box. A voice names animals, dinosaurs and vehicles in Mandarin.</li>

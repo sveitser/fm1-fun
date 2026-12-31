@@ -1,9 +1,9 @@
 /* Wanjufang (玩具房), a Mandarin fork of Playroom: a toy firmware for the M-VAVE FM-1.
    PRESET picks a bank of sounds (animals, dinosaurs, vehicles, instruments, synths, drums, sea, space, monsters, Fasnacht), ALGORITHM picks who plays,
    SELECT picks a song, PLAY plays it in that sound, REC plays along with it (the next key lights up).
-   SEQ starts a music machine that makes up its own music; the buttons change it. Hold it for the last tune played.
+   SEQ opens the band, where he builds a song of his own: players on the decks of a wagon, and wagons in a train.
    K1-K4 are Weather, Friends, Silly and Echo, or, with GLO lit, a synth's Detune, Feedback, Cutoff and Wobble.
-   Every other button is a toy sound, and tears up the song while one plays. Nothing is ever saved. */
+   Every other button is a toy sound, and tears up the song while one plays. The band's song is the one thing saved. */
 #include <stddef.h>
 #include "fastmath.h"
 #include "sound.h"
@@ -42,7 +42,8 @@ static uint32_t rec_down_at, seq_down_at;      /* REC and SEQ do something else 
 #define RIPPLE_MS 34u
 static struct { uint32_t at; uint8_t key; } ripples[RIPPLES];
 static unsigned ripple_cursor;
-static uint32_t previous_lights = UINT32_MAX, previous_keys = UINT32_MAX, previous_mid = UINT32_MAX, previous_dim = UINT32_MAX;
+static uint32_t previous_lights = UINT32_MAX, previous_keys = UINT32_MAX, previous_mid = UINT32_MAX, previous_dim = UINT32_MAX,
+                previous_button_mid = UINT32_MAX, previous_button_dim = UINT32_MAX;
 
 /* The order ALGORITHM turns through: the favourites first. A bank without one goes in its own order. */
 static const uint8_t animal_order[ANIMAL_COUNT] = {
@@ -67,10 +68,10 @@ static int item_place(void)
     return place;
 }
 
-static void current_source(int *kind, int *idx)
+/* what plays when a box's item is picked */
+static void source_of(int box, int item, int *kind, int *idx)
 {
-    int item = items[bank];
-    switch (bank) {
+    switch (box) {
     case BANK_ANIMALS: *kind = SRC_ANIMAL; *idx = item; break;
     case BANK_DINOS: *kind = SRC_ANIMAL; *idx = ANIMAL_COUNT + item; break;   /* a dinosaur's roar is one more animal call */
     case BANK_INSTRUMENTS: *kind = SRC_INST; *idx = item; break;
@@ -87,6 +88,8 @@ static void current_source(int *kind, int *idx)
     }
 }
 
+static void current_source(int *kind, int *idx) { source_of(bank, items[bank], kind, idx); }
+
 /* a kit whose five sounds sit on the drum keys (the steel drum plays every key) */
 static int on_drum_keys(void)
 {
@@ -98,6 +101,8 @@ static int on_drum_keys(void)
 static void start_party(uint32_t now);
 static void load_settings(void);
 static void synth_reset(void);
+static void band_load(void);
+static uint32_t band_buttons(uint32_t *mid, uint32_t *dark);
 
 #include "display.c"
 
@@ -143,6 +148,7 @@ void app_init(void)
     synth_reset();
     load_settings();
     sound_reset();
+    band_load();
     plat_cpu2_set(1);
 }
 
@@ -166,22 +172,22 @@ static void wake_up(uint32_t now)
     frame_pending = 1;
 }
 
-/* The song, My tune and Copycat take turns: starting one stops the others. */
+/* The song, the band and Copycat take turns: starting one stops the others. */
 static void stop_shows(void)
 {
     copycat_stop();
     uint32_t lock = plat_lock();
     if (song_playing)
         song_stop();
-    if (tune_playing)
-        tune_stop();
-    machine_run(0, 0, 0, 0);
+    if (band_run)
+        band_stop();
     plat_unlock(lock);
 }
 
 static void fall_asleep(uint32_t now)
 {
     stop_shows();
+    band_on = 0;
     synth_reset();
     sleeping = 1;
     nap_at = now;   /* the nap is silent: Zz on screen only */
@@ -203,7 +209,7 @@ static void preview_item(void)
     int kind, idx;
     current_source(&kind, &idx);
     uint32_t lock = plat_lock();
-    if (song_playing || machine_on) { /* the song itself shows off the new sound */
+    if (song_playing || band_run) { /* the song itself shows off the new sound */
         plat_unlock(lock);
         return;
     }
@@ -241,13 +247,12 @@ static void key_down(unsigned key, unsigned velocity, uint32_t now)
         sound_note_on(CHORD_OWNER + (int)key, kind, idx, note + 12 * octave + third, v * .7f * friends_norm(), 0);
         sound_note_on(CHORD_OWNER + 30 + (int)key, kind, idx, note + 12 * octave + fifth, v * .7f * friends_norm(), 0);
     }
-    if (kind != SRC_DRUM)
-        machine_key(note + 12 * octave);
-    if (cc_state == CC_OFF)
-        tune_note_on((int)key, note + 12 * octave, v);
+    if (band_on)
+        band_key((int)key, note + 12 * octave);
     int playing = song_playing;
     plat_unlock(lock);
-    frame_pending = 1;                /* it may take a card away, or show the next note */
+    if (!band_on)
+        frame_pending = 1;            /* it may take a card away, or show the next note */
     ripples[ripple_cursor++ % RIPPLES].at = now ? now : 1u;
     ripples[(ripple_cursor - 1u) % RIPPLES].key = (uint8_t)key;
     copycat_key(key, now);
@@ -264,7 +269,7 @@ static void key_down(unsigned key, unsigned velocity, uint32_t now)
     unsigned recent = 0;
     for (unsigned i = 0; i < MASH_COUNT; ++i)
         recent += mash_times[i] && now - mash_times[i] < MASH_WINDOW_MS;
-    if (cc_state == CC_OFF && recent >= MASH_COUNT && now - party_at > PARTY_MS) {
+    if (cc_state == CC_OFF && !band_on && recent >= MASH_COUNT && now - party_at > PARTY_MS) {
         start_party(now);
         memset(mash_times, 0, sizeof mash_times);
     }
@@ -344,9 +349,6 @@ static void follow_sound(void)
     uint32_t lock = plat_lock();
     if (song_playing)
         song_set_source(kind, idx);
-    tune_set_source(kind, idx);
-    if (machine_on)
-        machine_set_source(kind, idx);
     plat_unlock(lock);
 }
 
@@ -362,10 +364,9 @@ static void update_lights(uint32_t now, uint32_t buttons, uint32_t keys)
     uint32_t lit = keys, mid = 0, dim = all_keys;
     int glow = 1;
     uint32_t lock = plat_lock();
-    int playing = song_playing, machine = machine_on;
+    int playing = song_playing;
     unsigned pos = song_pos, index = song_index;
-    uint32_t band = machine_lit;
-    uint32_t replay = tune_playing ? tune_lit : 0;
+    uint32_t sung = band_lit, button_mid = 0, dark = 0;
     plat_unlock(lock);
     if (sleeping) {
         unsigned at = (now / 160u) % (2u * NKEYS - 2u);
@@ -382,10 +383,12 @@ static void update_lights(uint32_t now, uint32_t buttons, uint32_t keys)
         lit |= cc_lit;
         mid = cc_state == CC_TURN ? copycat_pad_mask() : 0;   /* only the keys that count glow */
         dim = 0;
-    } else if (replay) {
-        lit |= replay;
-    } else if (machine) {
-        lit |= band;
+    } else if (band_on) {
+        lit |= sung;                      /* the player in his hand shows its notes */
+        if (on_drum_keys()) {
+            mid |= DRUM_KEYS;
+            dim = 0;
+        }
     } else if (playing) {
         const Song *s = &songs[index];
         int now_key = song_note(s, pos) - 53, next_key = song_note(s, pos + 1u) - 53;
@@ -416,16 +419,11 @@ static void update_lights(uint32_t now, uint32_t buttons, uint32_t keys)
     if (octave < 0) toys_lit |= 1u << B_OCTDN;      /* a lit OCT button says the keys are shifted */
     if (octave > 0) toys_lit |= 1u << B_OCTUP;
     if (chord_mode) toys_lit |= 1u << B_ARP;        /* a lit ARP says chords are on */
-    if (machine) {                                  /* SEQ says the band is playing, and each part that is on has its light */
-        toys_lit |= 1u << B_SEQ | LED_PLAY_GREEN;
-        if (machine_beat < MACHINE_BEATS) toys_lit |= 1u << B_SEL;
-        if (machine_bass < MACHINE_BASSES) toys_lit |= 1u << B_ENV;
-        if (machine_cloud) toys_lit |= 1u << B_EDIT;
-        if (machine_kept) toys_lit |= 1u << B_SAVE;
-    }
+    if (band_on && !sleeping) toys_lit |= band_buttons(&button_mid, &dark);
     if (synth_on) toys_lit |= 1u << B_GLO;          /* a lit GLO says the knobs are a synth */
     if (teach_on || cc_state != CC_OFF) toys_lit |= 1u << B_REC;          /* a lit REC says you're playing along */
     uint32_t button_dim = (((1u << NB) - 1u) & ~(1u << B_PLAY)) | LED_PLAY_GREEN;
+    button_dim &= ~dark;
     if (sleeping)
         button_dim = 0;
     if (playing)
@@ -433,17 +431,20 @@ static void update_lights(uint32_t now, uint32_t buttons, uint32_t keys)
     else if (select_at && now - select_at < 6000u && ((now / 250u) & 1u) == 0)
         toys_lit |= LED_PLAY_GREEN;           /* a song was just picked: PLAY blinks green until pressed */
     if (deep_sleep) {
-        toys_lit = lit = mid = dim = 0;
+        toys_lit = lit = mid = dim = button_mid = 0;
         button_dim = 0;
         glow = 0;
     }
-    if (toys_lit != previous_lights || lit != previous_keys || mid != previous_mid || dim != previous_dim) {
+    if (toys_lit != previous_lights || lit != previous_keys || mid != previous_mid || dim != previous_dim ||
+        button_mid != previous_button_mid || button_dim != previous_button_dim) {
         plat_lights(toys_lit, lit, button_dim, dim, glow);
-        plat_lights_mid(0, mid & ~lit);
+        plat_lights_mid(button_mid & ~toys_lit, mid & ~lit);
         previous_lights = toys_lit;
         previous_keys = lit;
         previous_mid = mid;
         previous_dim = dim;
+        previous_button_mid = button_mid;
+        previous_button_dim = button_dim;
     }
 }
 
@@ -524,8 +525,6 @@ static void toggle_play_along(uint32_t now)
         return;
     }
     teach_on = !teach_on;
-    if (machine_on)
-        stop_shows();
     teach_pos = 0;
     select_at = 0;
     song_card_at = 0;
@@ -542,21 +541,7 @@ static void start_copycat(uint32_t now)
     copycat_start(now);
 }
 
-static void play_my_tune(uint32_t now)
-{
-    int kind, idx;
-    current_source(&kind, &idx);
-    wake_up(now);
-    stop_shows();
-    uint32_t lock = plat_lock();
-    int playing = tune_start(kind, idx);
-    plat_unlock(lock);
-    select_at = song_card_at = 0;
-    const char *words = playing ? "我的曲子！" : "弹一首吧！";
-    show_card(words, CARD_ITEM, now);
-}
-
-#include "machine_panel.c"
+#include "band_panel.c"
 
 static void panel_input(void)
 {
@@ -578,6 +563,8 @@ static void panel_input(void)
     if (synth_on)
         turned = preset || algo || select;       /* no click: the knobs themselves are heard */
     synth_turn(knob, now);
+    if (band_on)
+        band_turn(knob, now);
     if (grown_up && select) {
         int step = clamp((screen_off ? -1 : (int)colour / 5) + select, -1, 20);
         screen_off = step < 0;
@@ -596,7 +583,10 @@ static void panel_input(void)
         follow_sound();
         song_card_at = 0;
         show_card(bank_names[bank], CARD_BANK, now);
-        say_item();
+        if (band_on)
+            band_swap(now);
+        else
+            say_item();
         frame_pending = 1;
     }
     if (algo) {
@@ -605,10 +595,15 @@ static void panel_input(void)
         follow_sound();
         song_card_at = 0;
         show_card(item_name(), CARD_ITEM, now);
-        say_item();
+        if (band_on)
+            band_swap(now);
+        else
+            say_item();
         frame_pending = 1;
     }
-    if (select) {
+    if (select && band_on) {
+        band_walk(select, now);
+    } else if (select) {
         song = (uint8_t)wrap(song, select, SONG_COUNT);
         select_at = now ? now : 1u;
         song_card_at = select_at;     /* the song card stays while you turn, then hides itself */
@@ -649,6 +644,8 @@ static void panel_input(void)
     for (unsigned i = 0; i < NB; ++i) {
         if (!(pressed & (1u << i)))
             continue;
+        if (band_button(i, now))
+            continue;
         if (i == B_PLAY) {
             wake_up(now);
             uint32_t lock = plat_lock();
@@ -656,21 +653,16 @@ static void panel_input(void)
             plat_unlock(lock);
             select_at = 0;
             song_card_at = 0;
-            if (cc_state != CC_OFF || tune_playing || machine_on)
+            if (cc_state != CC_OFF)
                 stop_shows();         /* PLAY always stops what is going */
             else
                 toggle_song(now);
         } else if (i == B_REC) {
             wake_up(now);
             rec_down_at = now ? now : 1u;
-        } else if (i == B_SEQ && tune_playing) {
-            wake_up(now);
-            stop_shows();
         } else if (i == B_SEQ && !song_playing) {
             wake_up(now);
             seq_down_at = now ? now : 1u;
-        } else if (machine_button(i, now)) {
-            continue;
         } else if (i == B_OCTDN || i == B_OCTUP) {
             shift_octave(i == B_OCTUP ? 1 : -1, now);
         } else if (i == B_HOME && grown_up) {
@@ -689,7 +681,7 @@ static void panel_input(void)
             press_toy(i, now);
         }
     }
-    /* A tap on REC plays along and a hold starts Copycat; a tap on SEQ starts the music machine and a hold plays My tune. */
+    /* A tap on REC plays along and a hold starts Copycat; a tap on SEQ opens or closes the band and a hold empties it. */
     if (rec_down_at && !(buttons & (1u << B_REC))) {
         rec_down_at = 0;
         toggle_play_along(now);
@@ -699,11 +691,15 @@ static void panel_input(void)
     }
     if (seq_down_at && !(buttons & (1u << B_SEQ))) {
         seq_down_at = 0;
-        toggle_machine(now);
+        band_toggle(now);
     } else if (seq_down_at && now - seq_down_at >= HOLD_MS) {
         seq_down_at = 0;
-        play_my_tune(now);
+        if (band_on)
+            band_fresh(now);
+        else
+            band_toggle(now);
     }
+    band_panel(buttons, now);
     mangle_song(buttons);
     copycat_tick(now);
 
@@ -719,7 +715,8 @@ static void panel_input(void)
         } else {
             uint32_t lock = plat_lock();
             sound_note_off((int)i);
-            tune_note_off((int)i);
+            if (band_on)
+                band_key_off((int)i);
             sound_friends_off((int)i);
             sound_note_off(CHORD_OWNER + (int)i);
             sound_note_off(CHORD_OWNER + 30 + (int)i);
@@ -728,13 +725,13 @@ static void panel_input(void)
     }
 
     uint32_t lock = plat_lock();
-    int playing = song_playing || machine_on, replaying = tune_playing;
+    int playing = song_playing || band_run;
     plat_unlock(lock);
     if (buttons || keys)
         last_touch = now;
     if (playing && now - last_touch > SONG_IDLE_MS)
         fall_asleep(now);             /* a song goes round for ever: nobody has touched it for half an hour */
-    if (playing || replaying || keys)
+    if (playing || keys)
         last_input = now;
     if (!sleeping && now - last_input > NAP_MS)
         fall_asleep(now);
@@ -815,7 +812,6 @@ int app_expect(const char *what, int *got)
             cc_steps[i] = (uint8_t)(i % CC_PADS);
         *got = 0;
     }
-    else if (!strcmp(what, "tune")) *got = tune_playing;
     else if (!strcmp(what, "colour")) *got = colour;
     else if (!strcmp(what, "screen_off")) *got = screen_off;
     else if (!strcmp(what, "grown_up")) *got = grown_up;
@@ -823,14 +819,24 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "detune")) *got = synth_knob[SYNTH_DETUNE];
     else if (!strcmp(what, "feedback")) *got = synth_knob[SYNTH_FEEDBACK];
     else if (!strcmp(what, "cutoff")) *got = synth_knob[SYNTH_CUTOFF];
-    else if (!strcmp(what, "machine")) *got = machine_on;
-    else if (!strcmp(what, "machine_beat")) *got = machine_beat;
-    else if (!strcmp(what, "machine_bass")) *got = machine_bass;
-    else if (!strcmp(what, "machine_cloud")) *got = machine_cloud;
-    else if (!strcmp(what, "machine_speed")) *got = machine_speed;
-    else if (!strcmp(what, "machine_kept")) *got = machine_kept;
-    else if (!strcmp(what, "machine_bars")) *got = (int)machine_bars;
-    else if (!strcmp(what, "machine_changes")) *got = (int)machine_changes;
+    else if (!strcmp(what, "band")) *got = band_on;
+    else if (!strcmp(what, "band_run")) *got = band_run;
+    else if (!strcmp(what, "band_wagon")) *got = (int)band_wagon + 1;
+    else if (!strcmp(what, "band_wagons")) *got = band.wagons;
+    else if (!strcmp(what, "band_hand")) *got = (int)band_hand + 1;
+    else if (!strcmp(what, "band_speed")) *got = band.speed + 1;
+    else if (!strcmp(what, "band_step")) *got = (int)band_step;
+    else if (!strcmp(what, "band_state")) *got = in_hand()->state;
+    else if (!strcmp(what, "band_tune")) *got = in_hand()->tune + 1;
+    else if (!strcmp(what, "band_busy")) *got = in_hand()->busy + 1;
+    else if (!strcmp(what, "band_high")) *got = in_hand()->high + 1;
+    else if (!strcmp(what, "band_own")) *got = in_hand()->own_count;
+    else if (!strcmp(what, "band_unsaved")) *got = band_unsaved;
+    else if (!strcmp(what, "band_crew")) {
+        *got = 0;
+        for (unsigned k = 0; k < BAND_DECKS; ++k)
+            *got += band.deck[band_wagon][k].state != BAND_EMPTY;
+    }
     else if (!strcmp(what, "wobble")) *got = synth_knob[SYNTH_WOBBLE];
     else if (!strcmp(what, "changes")) { *got = (int)changes; changes = 0; }
     else if (!strcmp(what, "loops")) *got = (int)song_loops;

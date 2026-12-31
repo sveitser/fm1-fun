@@ -24,7 +24,7 @@ PARTS = {               # each part, and the files in app/ it is made of; a new 
     "pictures": ["characters.c", "side.c", "objects.c", "vehicles.c", "sea.c", "space.c", "monsters.c", "fasnacht.c",
                  "songpics.c", "paper.c", "display.c", "synth_card.c", "train.c"],
     "sound engine": ["sound.c", "synth_sound.c", "bus_sound.c", "fasnacht_sound.c"],
-    "band": ["band.c", "band_panel.c", "machine.c", "machine_panel.c", "tune.c"],
+    "band": ["band.c", "band_panel.c"],
     "songs": ["songs.c"],
     "knobs, buttons, games": ["app.c", "copycat.c"],
     "Chinese lettering": ["zh_font_gen.h"],

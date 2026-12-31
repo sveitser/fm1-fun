@@ -25,7 +25,7 @@ static uint32_t last_step = UINT32_MAX;
 
 static const char *card_text;
 static uint8_t card_kind;
-static uint32_t card_at;
+static uint32_t card_at, deck_at;       /* deck_at: the band's own card (train.c) */
 static uint32_t song_card_at;           /* SELECT turned: the song card shows, then hides itself */
 #define SONG_CARD_MS 3000u
 static const char *meter_label;
@@ -37,6 +37,7 @@ static void show_card(const char *text, int kind, uint32_t now)
     card_text = text;
     card_kind = (uint8_t)kind;
     card_at = now ? now : 1u;
+    deck_at = 0;
     frame_pending = 1;
 }
 
@@ -48,7 +49,7 @@ static void show_synth(int knob, uint32_t now)
 {
     synth_shown = knob;
     synth_at = now ? now : 1u;
-    meter_at = card_at = 0;
+    meter_at = card_at = deck_at = 0;
     frame_pending = 1;
 }
 
@@ -117,7 +118,7 @@ static void ground(int style)
 
 /* ---- the weather, the one thing that moves ---- */
 
-static int weather_moves(void) { return wx_w[WX_RAIN] > .1f || wx_w[WX_SNOW] > .1f; }
+static int weather_moves(void) { return !band_on && (wx_w[WX_RAIN] > .1f || wx_w[WX_SNOW] > .1f); }
 
 static void weather(uint32_t now, float t)
 {
@@ -280,7 +281,9 @@ static void cards(uint32_t now)
     float ca = age_s(card_at, now);
     float limit = card_kind == CARD_BANK ? 1.2f : card_kind == CARD_SONG ? 1.6f : 1.2f;
     if (card_text && ca < limit) {
-        if (card_kind == CARD_BANK)
+        if (band_on)
+            word_card(120, 216, 1, card_text, card_kind == CARD_BANK ? C_LIGHT : C_YELLOW, C_DARK);       /* below the train */
+        else if (card_kind == CARD_BANK)
             word_card(120, 112, 1, card_text, C_LIGHT, C_DARK);
         else if (card_kind == CARD_SONG)
             word_card(120, 112, 1, card_text, C_ORANGE, C_LIGHT);
@@ -697,6 +700,8 @@ static void stage_drums(void)
     friends_layer(&p);
 }
 
+#include "train.c"
+
 /* The draw buffer keeps an RGB565 copy so stable parts of the LCD stay quiet. */
 static uint32_t redraws, changes;       /* pictures drawn, and those that differed from the last, for the tests */
 
@@ -754,7 +759,7 @@ static void display_reset(void)
     have_previous = 0;
     frame_pending = 1;
     last_step = UINT32_MAX;
-    card_at = meter_at = synth_at = 0;
+    card_at = meter_at = synth_at = deck_at = 0;
     card_text = meter_label = NULL;
 }
 
@@ -766,8 +771,13 @@ static void display_frame(void)
     uint32_t now = plat_ms();
     uint32_t step = now / (weather_moves() ? STEP_MS : STILL_MS);
     int black = screen_off && !grown_up;
+    static int card_was;
+    int card = band_on && band_card_up(now);
     if (!frame_pending && (step == last_step || deep_sleep || black))
         return;                       /* in a deep nap the screen holds its last picture */
+    if (!frame_pending && band_on && card == card_was && now > VERSION_MS + 500u && !show_load && !grown_up)
+        return;                       /* a whole train takes a while to draw: only when it is another one */
+    card_was = card;
     frame_pending = 0;
     last_step = step;
     ++redraws;
@@ -780,7 +790,9 @@ static void display_frame(void)
     float t = (float)(now % 3600000u) * .001f;
     set_daylight(knob_night);
     cv_begin(SCREEN_W, SCREEN_H, swap16(day_bg));
-    switch (bank) {
+    if (band_on)
+        stage_train();
+    else switch (bank) {
     case BANK_ANIMALS: stage_animals(); break;
     case BANK_DINOS: stage_dinos(); break;
     case BANK_FASNACHT: stage_fasnacht(); break;
@@ -792,8 +804,11 @@ static void display_frame(void)
     case BANK_MONSTERS: stage_monsters(); break;
     default: stage_vehicles(); break;
     }
-    weather(now, t);
+    if (!band_on)
+        weather(now, t);
     cards(now);
+    if (band_on)
+        deck_card(now);
     if (now < VERSION_MS) {           /* just switched on: which version this is, the two digits after FM-1_7831 */
         Xf screen = xf(0, 0, 1, 1, 0);
         rounded(&screen, 92, 200, 56, 32, 12, C_DARK, 0);

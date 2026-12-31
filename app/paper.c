@@ -92,6 +92,22 @@ static void paper_palette(void)
     sky_time = 255;
 }
 
+/* The colours for what is drawn next: without colour (somebody resting), faded towards the sky (far away), or as they are */
+static uint16_t day_bg;
+static void paper_look(int plain, int faded)
+{
+    uint8_t before = colour;
+    unsigned v = swap16(day_bg), f = (unsigned)faded, k = 100u - f;
+    if (plain)
+        colour = 0;
+    for (unsigned i = 0; i < C_COUNT; ++i) {
+        unsigned c = paper_ink((int)i);
+        c = ((c >> 11) * k + (v >> 11) * f) / 100u << 11 | ((c >> 5 & 63u) * k + (v >> 5 & 63u) * f) / 100u << 5 | ((c & 31u) * k + (v & 31u) * f) / 100u;
+        ink_swapped[i] = swap16((uint16_t)c);
+    }
+    colour = before;
+}
+
 /* Knob 1 is the weather. Each zone gives the sky, the grass (snow, in winter) and the shadow colour;
    between zone centres the colours blend, as the weights do. */
 static const uint8_t weather_rgb[WX_COUNT][9] = {
@@ -111,7 +127,7 @@ static const uint8_t sea_rgb[WX_COUNT][6] = {
     { 44,  70, 142,   64,  96, 168},   /* deep sea: deep blue but not black, so everyone stays easy to see */
 };
 static float wx_w[WX_COUNT] = {1};
-static uint16_t day_bg, day_gr, day_sh, day_sea, day_seal;
+static uint16_t day_gr, day_sh, day_sea, day_seal;
 
 static void set_daylight(int knob)
 {

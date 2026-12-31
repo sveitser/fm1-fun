@@ -47,8 +47,9 @@ SETUPS = {
     'echo100': ['turn K4 25'],
     'silly100': ['turn K3 25'],
     'oct+2': ['tap OCT+', 'tap OCT+'],
-    'machine': ['tap SEQ', 'tap EDIT'],                                    # the music machine under the keys
-    'machine all up': ['tap ARP', 'tap GLO', 'turn K1 6', 'turn K2 8', 'tap GLO'] + ['turn K2 1'] * 4 + ['turn K4 25', 'tap SEQ', 'tap EDIT'],
+    'band': ['tap SEQ', 'tap FX', 'tap ENV', 'tap LFO', 'tap SEL', 'tap EDIT'],                # five of the band under the keys
+    'band all up': ['tap ARP', 'turn K2 4', 'turn K4 25', 'tap GLO', 'turn K1 6', 'turn K2 8', 'tap GLO', 'tap SEQ', 'tap FX', 'turn K2 1',
+                    'tap ENV', 'turn K2 1', 'tap LFO', 'turn K2 1', 'tap SEL', 'turn K2 1', 'tap EDIT', 'turn K2 1', 'turn K4 2'],
     'torn up': [],                  # a song, with each toy button that tears it up held in turn
 }
 GLO = {'plain': {}, 'detune': {1: 20}, 'howl': {2: 20}, 'howl low': {2: 20, 3: -8}, 'open': {2: 6, 3: 20}, 'wobble': {4: 12}, 'all up': {k: 20 for k in (1, 2, 3, 4)},

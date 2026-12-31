@@ -7,8 +7,8 @@
 #define SONG_OWNER 200
 #define CHORD_OWNER 100     /* 100..159: the extra notes of a chord, two per key */
 #define PREVIEW_OWNER 201
-#define TUNE_OWNER 210      /* 210..236: a key played by My tune or Copycat */
-#define MACHINE_OWNER 600   /* 600..609: the music machine */
+#define TUNE_OWNER 210      /* 210..236: a key played by Copycat */
+#define BAND_OWNER 600      /* 600..649: the band, ten for each deck */
 #define FRIEND_OWNER 300
 
 /* Drum kits play on two groups of five white keys, C D E F G in each octave: the lit keys. */
@@ -66,17 +66,36 @@ extern volatile uint8_t knob_snow;          /* how hard it snows when the weathe
 extern volatile uint8_t active_pressure;   /* 0..127 max pressure on held keys */
 
 /* The song player runs on the audio clock. */
-/* The music machine (machine.c): what the buttons turn while it runs */
-enum { MACHINE_DICE, MACHINE_BEAT, MACHINE_LOW, MACHINE_SPEED, MACHINE_CLOUDS, MACHINE_KEEP };
-#define MACHINE_BEATS 4                                /* one more is none */
-#define MACHINE_BASSES 3
-extern volatile int machine_on, machine_beat, machine_bass, machine_cloud, machine_speed, machine_kept;
-extern volatile uint32_t machine_lit;                  /* the key of the note it plays */
-extern volatile unsigned machine_bars, machine_changes;
-void machine_run(int run, int kind, int idx, uint32_t dice);
-void machine_turn(int what);
-void machine_set_source(int kind, int idx);             /* the sound its tune is played in */
-void machine_key(int note);                             /* a key played while it runs goes into its tune */
+/* The band (band.c): a train of wagons, each two bars of music, with up to five players one above the other */
+#define BAND_DECKS 5
+#define BAND_WAGONS 8
+#define BAND_SPEEDS 5
+#define BAND_OWN 32                                    /* notes in a tune of his own */
+#define BAND_MINE 8                                    /* tune 0 to 7 are ready-made, this one was played on the keys */
+enum { BAND_EMPTY, BAND_RESTS, BAND_PLAYS };           /* a deck's state */
+enum { BAND_LOOP = 1, BAND_SONG };                     /* band_run: one wagon round and round, or the whole train */
+enum { BOOK_TUNES, BOOK_BASS, BOOK_PADS, BOOK_DRUMS }; /* which tunes a sound plays */
+typedef struct {
+    uint8_t state, bank, item, kind, idx, tune, busy, high, own_count, spare;
+    uint16_t own[BAND_OWN];                            /* step 0..31, then the note, then its length in steps less one */
+} BandPlayer;
+typedef struct {
+    uint32_t magic;
+    uint8_t wagons, speed, spare[2];
+    BandPlayer deck[BAND_WAGONS][BAND_DECKS];
+} Band;                                                /* saved as it is */
+extern Band band;
+extern volatile int band_on, band_run;                 /* the band is open; it plays */
+extern volatile unsigned band_wagon, band_hand, band_step;
+extern volatile uint32_t band_lit;                     /* the keys of the notes the player in his hand has just played */
+int band_book(int kind, int idx);
+void band_start(int run);
+void band_stop(void);
+void band_hush(unsigned deck);
+void band_key(int key, int note);
+void band_key_off(int key);
+int band_heard(void);
+int band_keep(unsigned deck);
 
 /* GLO turns the four knobs into a synth for the whole sound (synth_sound.c), each 0..100 */
 enum { SYNTH_DETUNE, SYNTH_FEEDBACK, SYNTH_CUTOFF, SYNTH_WOBBLE, SYNTH_KNOBS };
@@ -88,10 +107,6 @@ extern volatile unsigned song_index, song_pos;
 /* Tear it up: toy buttons held while a song plays (song_fx, one bit each) pull the song about. */
 enum { MANGLE_STUTTER, MANGLE_FAST, MANGLE_TAPE, MANGLE_WOBBLE, MANGLE_SCRAMBLE, MANGLE_BACK, MANGLE_CRUNCH, MANGLE_COUNT };
 extern volatile uint8_t song_fx;
-
-/* My tune: the last thing played on the keys, and its replay on the audio clock. */
-extern volatile int tune_playing;
-extern volatile uint32_t tune_lit;      /* the keys it is holding */
 
 /* Engine diagnostics and speech state. */
 extern volatile uint32_t cpu_load, cpu_peak;
@@ -111,11 +126,6 @@ void sound_click(void);
 void song_set_source(int kind, int idx);
 void song_start(int kind, int idx);
 void song_stop(void);
-void tune_note_on(int key, int note, float velocity);
-void tune_note_off(int key);
-void tune_set_source(int kind, int idx);
-int tune_start(int kind, int idx);
-void tune_stop(void);
 void sound_say(int clip);
 void sound_preview(int kind, int idx, int note);
 int sound_active_voices(void);

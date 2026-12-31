@@ -43,6 +43,7 @@ jobs:
         run: |
           mkdir -p app/build/host/checks
           app/build/host/wanjufang_host tests/smoke.txt app/build/host/checks
+          app/build/host/wanjufang_host tests/band.txt app/build/host/checks
       - name: Sound levels
         run: python3 tools/level_audit.py
 

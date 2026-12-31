@@ -177,7 +177,6 @@ static int amb_sea;                     /* the last note was Under the sea: rain
 static float amb_env, rain_lp, rain_lp2, drip_amp, drip_phase, drip_freq, cricket_t;
 static uint32_t quiet_samples;          /* silence so far: the engine rests after REST_AFTER of it */
 static int resting;
-static void tune_reset(void);
 static float trem_phase, wah_phase, wah_lp_l, wah_bp_l, wah_lp_r, wah_bp_r;
 
 /* Engine diagnostics. */
@@ -259,8 +258,6 @@ static void zero_mem(void *dst, size_t n)
         p[i] = 0;
 }
 
-extern volatile int machine_on;
-extern volatile uint32_t machine_lit;
 static void synth_clear(void);
 static void room_clear(void);
 static void chorus_clear(void);
@@ -278,8 +275,8 @@ static void sound_kill(void)
     synth_clear();
     echo_active = 0;
     song_playing = 0;
-    machine_on = 0;
-    machine_lit = 0;
+    band_run = 0;
+    band_lit = 0;
 }
 
 void app_panic(void)
@@ -291,7 +288,6 @@ void app_panic(void)
 
 void sound_reset(void)
 {
-    tune_reset();
     quiet_samples = 0;
     sound_kill();
     for (int i = 0; i < 256; ++i) {
@@ -318,13 +314,13 @@ static Voice *voice_for(int owner)
         if (v->on && v->owner == owner)
             return v;
     }
-    /* none free: take the oldest, preferring one already let go, then a friend's or the machine's, over a held note */
+    /* none free: take the oldest, preferring one already let go, then a friend's or the band's, over a held note */
     unsigned best_rank = 0;
     for (unsigned i = 0; i < VOICE_COUNT; ++i) {
         Voice *v = &voices[i];
         if (!v->on)
             return v;
-        unsigned rank = !v->gate ? 2u : (v->owner >= FRIEND_OWNER && v->owner < 500) || v->owner >= MACHINE_OWNER ? 1u : 0u;
+        unsigned rank = !v->gate ? 2u : (v->owner >= FRIEND_OWNER && v->owner < 500) || v->owner >= BAND_OWNER ? 1u : 0u;
         if (rank > best_rank || (rank == best_rank && v->serial < best->serial)) {
             best = v;
             best_rank = rank;
@@ -389,9 +385,9 @@ void sound_note_on(int owner, int kind, int idx, int note, float velocity, int c
 {
     if (kind == SRC_DRUM && idx != KIT_STEEL && drum_key_slot[drum_key(owner, note)] < 0)
         return;
-    if (kind == SRC_ANIMAL && !quiet_owner(owner))   /* one animal sings at a time: the last call fades out fast */
+    if (kind == SRC_ANIMAL && !quiet_owner(owner))   /* one animal sings at a time, but for the band's: the last call fades out fast */
         for (unsigned i = 0; i < VOICE_COUNT; ++i)
-            if (voices[i].on && voices[i].kind == SRC_ANIMAL) {
+            if (voices[i].on && voices[i].kind == SRC_ANIMAL && voices[i].owner < BAND_OWNER) {
                 voices[i].cut = 1;
                 voices[i].owner = 255;
             }
@@ -671,7 +667,7 @@ void sound_note_off(int owner)
 {
     for (unsigned i = 0; i < VOICE_COUNT; ++i)
         if (voices[i].on && voices[i].owner == owner) {
-            if (voices[i].t < MIN_NOTE_S && owner != SONG_OWNER)
+            if (voices[i].t < MIN_NOTE_S && owner != SONG_OWNER && owner < BAND_OWNER)
                 voices[i].held_off = 1;
             else
                 voices[i].gate = 0;
@@ -2286,8 +2282,7 @@ void song_stop(void)
     sound_friends_off(31);
 }
 
-#include "tune.c"
-#include "machine.c"
+#include "band.c"
 
 static void sound_midi(void)
 {
@@ -2313,7 +2308,7 @@ static int then_kind = -1, then_idx, then_note;
 
 static int sound_busy(void)
 {
-    if (song_playing || machine_on)
+    if (song_playing || band_run)
         return 1;
     for (unsigned i = 0; i < VOICE_COUNT; ++i)
         if (voices[i].on && voices[i].owner != PREVIEW_OWNER)
@@ -2469,8 +2464,7 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
 
     sound_midi();
     song_tick(frames);
-    tune_tick(frames);
-    machine_tick(frames);
+    band_tick(frames);
 
     /* Silly stays in tune: every trick lands on the note that was played, or on its octave or fifth.
          >0   a slide-whistle scoop up into each note (up to a fifth) and a gentle tuned vibrato (<= 30 cents)
@@ -2886,7 +2880,7 @@ int sound_expect(const char *what, int *got)
         cost_ticks[k] = cost_frames[k] = 0;
     }
     else if (!strcmp(what, "resting")) *got = resting;
-    else if (!strcmp(what, "tune_notes")) *got = (int)tune_count;
+    else if (!strcmp(what, "band_heard")) *got = band_heard();
     else if (!strcmp(what, "render_ns")) { *got = (int)render_ns_max; render_ns_max = 0; }
     else if (!strcmp(what, "peak")) { *got = (int)(peak_seen * 100.0f); peak_seen = 0; }
     else if (!strcmp(what, "clean")) { *got = peak_seen < .7f && inner_clips == 0; peak_seen = 0; inner_clips = 0; }

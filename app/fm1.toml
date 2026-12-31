@@ -1,13 +1,13 @@
 name = "wanjufang"
 title = "Wanjufang"
-id_prefix = "FM-1_783108"      # 7831 is Wanjufang, 08 its version: one higher for every build that is installed on an FM-1
+id_prefix = "FM-1_783109"      # 7831 is Wanjufang, 09 its version: one higher for every build that is installed on an FM-1
 usb_manufacturer = "fm1-fun"
 usb_product = "Wanjufang FM-1"
 usb_audio_in = true
 usb_audio_out = false
 usb_serial = true
 tagline = "Playroom in Mandarin, with dinosaurs"
-description = "玩具房: a Mandarin Chinese toy box for the FM-1, for children who cannot read yet. Every name is written in Chinese, and animals, dinosaurs and vehicles are spoken. Nine banks: 19 animals, 8 dinosaurs, 9 vehicles, 12 instruments, 8 drum kits, 6 sea creatures, 6 space friends, 6 monsters and Basel Fasnacht. Every key makes a paper cut-out creature sing while its picture holds still, PLAY loops 20 Chinese, Swiss and German children's songs while the key lights teach the tune, toy buttons held tear the song up, and nothing can be saved or broken. An unofficial fork of Playroom by Brian Greenbaum."
+description = "玩具房: a Mandarin Chinese toy box for the FM-1, for children who cannot read yet. 19 animals, 8 dinosaurs, 9 vehicles, 12 instruments, 5 synths, 8 drum kits, sea creatures, space friends, monsters and Basel Fasnacht. Every key makes a paper cut-out creature sing while its picture holds still. PLAY loops 20 Chinese, Swiss and German children's songs while the keys light up, buttons held tear the song up, and SEQ opens a band on a double-decker train, where a child builds its own song without playing a note. An unofficial fork of Playroom by Brian Greenbaum."
 tags = ["synth"]
 author = "sveitser (fork of Playroom by Brian Greenbaum)"
 licence = "MIT"
@@ -28,4 +28,4 @@ font_trim = true
 font_pack = true
 boot_pack = true
 app_end = 0xCC000              # the bigger app slot (fm1-base): [0x4000, 0xCC000), app.bin up to 815,036 B (was 581,564);
-                               # the store's pairs at 0xCC000 and 0xDC000 (app.h) sit right above it, nothing moves
+                               # the store's pairs at 0xCC000, 0xDC000 and 0xDE000 (app.h) sit right above it, nothing moves

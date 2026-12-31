@@ -742,7 +742,7 @@ press SEQ
 wait 900
 expect song_fx 80
 expect playing 1
-expect tune 0
+expect band 0
 shot mangle_crunch.png
 release EDIT
 release SEQ
@@ -841,39 +841,6 @@ key 7 down 100 0
 wait 60
 expect resting 0
 key 7 up
-
-# My tune: hold SEQ to hear the last thing you played. A tap is the music machine, further down.
-wait 5000
-key 7 down 100 0
-wait 200
-key 7 up
-wait 200
-key 9 down 100 0
-wait 200
-key 9 up
-wait 200
-key 11 down 100 0
-wait 200
-key 11 up
-expect tune_notes 3
-wait 1200
-press SEQ
-wait 760
-release SEQ
-expect tune 1
-wait 450
-expect lit_keys 1
-expect voices >0
-wait 3000
-expect tune 0
-expect tune_notes 3
-press SEQ
-wait 760
-release SEQ
-expect tune 1
-tap PLAY
-expect tune 0
-expect playing 0
 
 # Copycat: hold REC, watch, then copy. Right gets longer, wrong shows it again, REC ends it.
 wait 3000
@@ -1396,98 +1363,3 @@ wait 50
 expect colour 70
 expect backlight 16
 expect canvas_cuts 0
-
-# The music machine: SEQ starts it, it makes up its own music, and the six toy buttons each turn one thing.
-wait 5000
-turn K1 -6
-expect machine 0
-tap SEQ
-expect machine 1
-expect tune 0
-expect toys 0
-wait 500
-expect voices >0
-expect changes >0
-expect machine_speed 1
-tap LFO
-expect machine_speed 2
-tap LFO
-tap LFO
-expect machine_speed 1
-expect machine_cloud 0
-tap EDIT
-expect machine_cloud 1
-wait 300
-expect voices >3
-tap EDIT
-expect machine_cloud 0
-expect machine_kept 0
-tap SAVE
-expect machine_kept 1
-tap FX
-expect machine 1
-expect toys 0
-tap SEL
-tap ENV
-# It plays on by itself, in time, and the picture stays still.
-wait 5000
-expect changes >0
-wait 5000
-expect machine_bars >3
-expect machine_changes >1
-expect changes 0
-expect toys 0
-expect clean 1
-# Keys, sounds and GLO go on working while it plays.
-key 7 down 100 0
-wait 100
-expect voices >0
-key 7 up
-turn ALGO 1
-expect machine 1
-tap GLO
-expect synth 1
-turn K1 2
-expect detune >25
-expect machine 1
-tap GLO
-# SEQ again, or PLAY, and it is quiet; what the buttons do then is what they did before.
-tap SEQ
-expect machine 0
-wait 6000
-expect voices 0
-tap FX
-expect toys 1
-wait 3000
-tap SEQ
-expect machine 1
-tap PLAY
-expect machine 0
-expect playing 0
-# A song stops it, and so do My tune and Copycat. While a song plays, SEQ tears it up as before.
-tap SEQ
-expect machine 1
-press REC
-wait 760
-release REC
-expect copycat >0
-expect machine 0
-tap REC
-tap PLAY
-wait 300
-expect playing 1
-tap SEQ
-expect machine 0
-expect playing 1
-tap PLAY
-expect playing 0
-# Left alone for half an hour, it goes to sleep like a song.
-tap SEQ
-expect machine 1
-wait 1500000
-expect machine 1
-wait 330000
-expect machine 0
-expect sleeping 1
-expect voices 0
-expect clean 1

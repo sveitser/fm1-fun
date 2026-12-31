@@ -1,0 +1,229 @@
+# The band, by itself so that it can run beside smoke.txt.
+wait 7000
+# The band: SEQ opens it. The five buttons FX to EDIT are the decks; pressing a dark one lets somebody get on and play.
+expect band 0
+expect saying -1
+tap SEQ
+expect band 1
+expect band_run 0
+expect band_crew 0
+expect toys 0
+wait 3000
+expect changes >0
+wait 1000
+expect changes 0
+tap FX
+expect band_crew 1
+expect band_state 2
+expect band_run 1
+expect band_tune 1
+expect saying -1
+wait 300
+expect voices >0
+# the next ones are not the same as the first, and do not play the same tune
+tap ENV
+expect band_hand 3
+expect band_crew 2
+tap LFO
+tap SEL
+tap EDIT
+expect band_crew 5
+expect band_hand 5
+expect canvas_cuts 0
+wait 3000
+expect changes >0
+wait 5000
+expect changes 0
+expect toys 0
+expect clean 1
+expect lit_keys >0
+# another's button takes that player in hand; once more, and it rests; again, and it plays
+tap SEL
+expect band_hand 2
+expect band_state 2
+tap SEL
+expect band_state 1
+wait 2500
+expect lit_keys 0
+tap SEL
+expect band_state 2
+# held, it gets off, and its deck is free
+press SEL
+wait 760
+release SEL
+expect band_crew 4
+expect band_state 0
+tap SEL
+expect band_crew 5
+# one that has just got on stays, however long he leans on it
+press SEL
+wait 100
+release SEL
+# PRESETS and ALGORITHM put somebody else there
+turn ALGO 1
+expect band_crew 5
+expect band_state 2
+expect saying -1
+# the knobs: tune, how many notes, low or high, and the speed of them all
+turn K1 1
+expect band_tune >1
+turn K1 -1
+turn K2 1
+expect band_busy 4
+turn K2 -9
+expect band_busy 1
+turn K3 1
+expect band_high 3
+turn K4 1
+expect band_speed 4
+turn K4 9
+expect band_speed 5
+turn K4 -2
+expect band_speed 3
+expect silly 0
+expect echo 0
+# GLO makes the knobs a synth's, over the whole band
+tap GLO
+turn K1 2
+expect detune >25
+expect band_tune 1
+tap GLO
+# what he plays on the keys can be that player's tune
+expect band_own 0
+tap REC
+expect band_own 0
+key 7 down 100 0
+wait 200
+key 7 up
+wait 200
+key 11 down 100 0
+wait 200
+key 11 up
+expect band_heard 2
+tap REC
+expect band_heard 0
+expect band_own >1
+expect band_tune 9
+turn K1 1
+expect band_tune 1
+turn K1 -1
+expect band_tune 9
+expect band_run 1
+# SAVE hooks a copy of the wagon on; the whole train runs with PLAY, wagon after wagon, round and round
+expect band_wagons 1
+tap SAVE
+expect band_wagons 2
+expect band_wagon 2
+expect band_crew 5
+tap SAVE
+expect band_wagons 3
+turn SELECT -9
+expect band_wagon 1
+expect band_run 1
+tap PLAY
+expect band_run 2
+expect band_wagon 1
+wait 5200
+expect band_wagon 2
+wait 4600
+expect band_wagon 3
+wait 4600
+expect band_wagon 1
+expect clean 1
+expect canvas_cuts 0
+# touching something keeps the wagon he sees going round
+turn K2 1
+expect band_run 1
+wait 9500
+expect band_wagon 1
+press SAVE
+wait 760
+release SAVE
+expect band_wagons 2
+turn SELECT 1
+expect band_wagon 2
+tap PLAY
+expect band_run 2
+tap PLAY
+expect band_run 0
+wait 6000
+expect voices 0
+# no more than eight wagons, and the last one stays
+tap SAVE
+tap SAVE
+tap SAVE
+tap SAVE
+tap SAVE
+tap SAVE
+tap SAVE
+expect band_wagons 8
+expect canvas_cuts 0
+# it is kept: the FM-1 is switched off and on, and the song is there
+tap PLAY
+tap PLAY
+expect band_run 0
+wait 3000
+expect band_unsaved 0
+expect store_writes >0
+reboot
+wait 7000
+expect band 0
+expect band_wagons 8
+tap SEQ
+expect band 1
+expect band_run 1
+expect band_crew 5
+expect band_speed 3
+# hold SEQ for a new song, and once more for the old one; an empty song is not written over the old one
+press SEQ
+wait 760
+release SEQ
+expect band 1
+expect band_wagons 1
+expect band_crew 0
+expect band_run 0
+wait 4000
+expect band_unsaved 1
+press SEQ
+wait 760
+release SEQ
+expect band_wagons 8
+expect band_crew 5
+expect band_run 1
+# SEQ again, and it is quiet; what the buttons do then is what they did before.
+tap SEQ
+expect band 0
+expect band_run 0
+wait 6000
+expect voices 0
+tap FX
+expect toys 1
+wait 3000
+# While a song plays, SEQ tears it up as before. HOME puts the band to bed.
+tap PLAY
+wait 300
+expect playing 1
+tap SEQ
+expect band 0
+expect playing 1
+tap PLAY
+expect playing 0
+tap SEQ
+expect band_run 1
+tap HOME
+expect sleeping 1
+expect band 0
+expect band_run 0
+tapkey 7 80
+wait 100
+expect sleeping 0
+# Left alone for half an hour, it goes to sleep like a song.
+wait 3000
+tap SEQ
+expect band_run 1
+wait 1500000
+expect band_run 1
+wait 330000
+expect band_run 0
+expect sleeping >0
+tapkey 7 80
