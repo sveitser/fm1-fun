@@ -98,7 +98,6 @@ static int on_drum_keys(void)
 static void start_party(uint32_t now);
 static void load_settings(void);
 static void synth_reset(void);
-static void say_name(int clip);
 
 #include "display.c"
 
@@ -212,18 +211,14 @@ static void preview_item(void)
     plat_unlock(lock);
 }
 
-/* the friendly voice says the picked sound (or song) */
-static void say_name(int clip)
+/* the friendly voice says who it is, in the three boxes whose names a small child knows; the others play a note instead */
+static void say_item(void)
 {
+    static const int8_t first[BANK_COUNT] = {[BANK_ANIMALS] = VOICE_ANIMALS + 1, [BANK_DINOS] = VOICE_DINOS + 1, [BANK_VEHICLES] = VOICE_VEHICLES + 1};
     uint32_t lock = plat_lock();
-    sound_say(clip);
+    sound_say(first[bank] ? first[bank] - 1 + items[bank] : -1);
     plat_unlock(lock);
-}
-
-static int item_clip(void)
-{
-    static const uint8_t first[BANK_COUNT] = {VOICE_ANIMALS, VOICE_DINOS, VOICE_VEHICLES, VOICE_INSTRUMENTS, VOICE_SYNTHS, VOICE_DRUMS, VOICE_SEA, VOICE_SPACE, VOICE_MONSTERS, VOICE_FASNACHT};
-    return first[bank] + items[bank];
+    preview_item();
 }
 
 static void key_down(unsigned key, unsigned velocity, uint32_t now)
@@ -601,7 +596,7 @@ static void panel_input(void)
         follow_sound();
         song_card_at = 0;
         show_card(bank_names[bank], CARD_BANK, now);
-        say_name(item_clip());
+        say_item();
         frame_pending = 1;
     }
     if (algo) {
@@ -610,9 +605,8 @@ static void panel_input(void)
         follow_sound();
         song_card_at = 0;
         show_card(item_name(), CARD_ITEM, now);
-        say_name(item_clip());
+        say_item();
         frame_pending = 1;
-        preview_item();
     }
     if (select) {
         song = (uint8_t)wrap(song, select, SONG_COUNT);
@@ -620,7 +614,6 @@ static void panel_input(void)
         song_card_at = select_at;     /* the song card stays while you turn, then hides itself */
         teach_pos = 0;
         frame_pending = 1;
-        say_name(VOICE_SONGS + song);
         uint32_t lock = plat_lock();
         int playing = song_playing;
         plat_unlock(lock);

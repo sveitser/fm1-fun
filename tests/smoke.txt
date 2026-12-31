@@ -781,15 +781,18 @@ wait 1500
 expect saying -1
 turn SELECT 1
 expect song 2
-expect saying 58
-expect say_soft 0
-wait 2500
+expect saying -1
 tap PLAY
 wait 1500
 turn SELECT 1
 expect song 3
-expect saying 59
+expect saying -1
+turn ALGO 1
+expect saying >0
 expect say_soft 1
+turn PRESET 3
+expect saying -1
+turn PRESET -3
 wait 2500
 expect clean 1
 tap PLAY
@@ -881,8 +884,9 @@ expect teach_on 0
 expect copycat 1
 expect copy_len 2
 expect copy_rig 0
-expect saying 94
-wait 1450
+expect saying -1
+expect toys >0
+wait 950
 expect lit_keys 1
 shot copycat_show.png
 wait 1800

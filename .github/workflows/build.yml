@@ -56,6 +56,8 @@ jobs:
         run: .deps/fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk
       - name: Firmware
         run: FM1B_TOOLCHAIN=jieli ./build.sh
+      - name: What takes how much space
+        run: python3 tools/space.py --all
 
       - name: Browser build
         run: |

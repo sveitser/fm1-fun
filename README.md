@@ -1,7 +1,7 @@
 # fm1-fun: 玩具房 (Wanjufang, "toy room")
 
 A toy firmware in Mandarin Chinese for the [M-VAVE FM-1](https://m-vave.com) pocket synthesiser, for a child who
-cannot read yet. Press any key and an animal or a dinosaur sings the note. It is about the sound: the picture holds still. Turn a knob and a voice says who it is.
+cannot read yet. Press any key and an animal or a dinosaur sings the note. It is about the sound: the picture holds still. Turn a knob and somebody new sings; a voice names the animals, dinosaurs and vehicles.
 Nothing a child does can be saved, lost or broken.
 
 **[Play it in the browser](https://sveitser.github.io/fm1-fun/)** · **[Install it on an FM-1](https://sveitser.github.io/fm1-fun/install/)**
@@ -15,7 +15,7 @@ did nearly all of the work.
 
 - **A calm screen.** The picture shows who is singing and holds still. Nothing on it answers a note, a song or a button; only rain and snow move. Its colours are muted to 70%, and grown-ups can [change that](#for-grown-ups).
 - **Songs go round** until PLAY stops them, with no fanfare at the end.
-- **Mandarin.** All 103 names, and the four prompts of the copy-me game, are spoken and written in Mandarin (simplified characters).
+- **Mandarin.** Every name is written in Mandarin (simplified characters), and the ones a small child knows are spoken: 19 animals, 8 dinosaurs and 9 vehicles.
 - **Dinosaurs** (恐龙): 棘龙 Spinosaurus, 霸王龙 Tyrannosaurus, 异龙 Allosaurus, 三角龙 Triceratops (pink, like the FM-1), 腕龙 Brachiosaurus, 梁龙 Diplodocus,
   翼龙 Pteranodon and 风神翼龙 Quetzalcoatlus, each with its own roar, in tune.
 - **New animals**: 犀牛 rhino, 河马 hippo and 长颈鹿 giraffe; the horse is a pony, 小马.
@@ -146,10 +146,12 @@ app/build/host/wanjufang_host tests/smoke.txt app/build/host/checks    # every b
 python3 tools/level_audit.py           # nothing distorts, in any setup
 ./build.sh --web && python3 tools/preview.py     # play it in the browser (needs Emscripten)
 FM1B_TOOLCHAIN=jieli ./build.sh        # the firmware: app/build/wanjufang.fwsc
+python3 tools/space.py                 # what takes how much space in it, and how much is left
 ```
 
 The firmware build needs the JieLi tools once: `.deps/fm1-base/tools/setup_toolchain.sh --only jieli,ac79-sdk`.
 
+- **See what fills it up.** `python3 tools/space.py` lists each part of the last firmware built; `--all` adds the biggest things in each, and `--than old.elf` shows what changed since another build.
 - **Use your own voice.** Save a recording as `sounds/voice/<bank>/<name>.wav` (or `.m4a`, `.mp3`) beside the
   `.flac` it replaces, then run `python3 tools/make_voice.py`. It needs ffmpeg and numpy.
 - **Change a word on the screen.** Edit it in `app/`, then run `python3 tools/make_zh_font.py` with a Noto Sans SC ExtraBold font file.

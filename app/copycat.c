@@ -68,13 +68,20 @@ static void copycat_enter(int state, uint32_t at)
     frame_pending = 1;
 }
 
+static void copycat_toy(int kind)
+{
+    uint32_t lock = plat_lock();
+    toy_start(kind);
+    plat_unlock(lock);
+}
+
 static void copycat_start(uint32_t now)
 {
     cc_seed = now * 2654435761u | 1u;
     copycat_new();
     cc_reminded = 0;
-    copycat_enter(CC_SHOW, now + 1400u);   /* once "copy me" has been said */
-    say_name(VOICE_COPY_ME);
+    copycat_enter(CC_SHOW, now + 900u);
+    copycat_toy(TOY_SPARKLE);
 }
 
 static void copycat_stop(void)
@@ -82,13 +89,6 @@ static void copycat_stop(void)
     copycat_hush();
     cc_state = CC_OFF;
     frame_pending = 1;
-}
-
-static void copycat_toy(int kind)
-{
-    uint32_t lock = plat_lock();
-    toy_start(kind);
-    plat_unlock(lock);
 }
 
 /* A panel key went down. Only the five glowing keys count; the rest just play. */
@@ -106,7 +106,6 @@ static void copycat_key(unsigned key, uint32_t now)
     if (pad != cc_steps[cc_pos]) {
         copycat_toy(TOY_BOING);
         copycat_enter(CC_OOPS, now + 1500u);
-        say_name(VOICE_TRY_AGAIN);
         return;
     }
     frame_pending = 1;
@@ -123,7 +122,6 @@ static void copycat_key(unsigned key, uint32_t now)
         copycat_add();
         copycat_enter(CC_WIN, now + 1700u);
     }
-    say_name(VOICE_WELL_DONE);
 }
 
 static void copycat_tick(uint32_t now)
@@ -151,7 +149,7 @@ static void copycat_tick(uint32_t now)
     if (cc_pos == cc_len) {
         copycat_enter(CC_TURN, now);
         cc_wait_from = now;
-        say_name(VOICE_YOUR_TURN);
+        copycat_toy(TOY_POP);
         return;
     }
     int kind, idx, key = copycat_pads()[cc_steps[cc_pos++]];

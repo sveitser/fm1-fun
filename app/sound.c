@@ -2323,14 +2323,16 @@ static int sound_busy(void)
 
 void sound_say(int clip)
 {
-    if (clip < 0 || clip >= VOICE_CLIPS)
+    then_kind = -1;
+    if (clip < 0 || clip >= VOICE_CLIPS) {      /* one without a spoken name: the last one's stops */
+        say_clip = -1;
         return;
+    }
     say_soft = sound_busy();
     say_gain = say_soft ? .20f : .42f;
     say_pos = 0;
     say_pred = say_step = 0;
     say_frac = say_prev = say_cur = 0;
-    then_kind = -1;
     say_clip = clip;
 }
 

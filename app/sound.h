@@ -35,7 +35,7 @@ enum { TOY_NONE, TOY_BOING, TOY_SPARKLE, TOY_SIREN, TOY_WHOOSH, TOY_PARTY, TOY_P
        TOY_SLIDE_UP, TOY_SLIDE_DOWN, TOY_TADA, TOY_YAWN, TOY_SNORE, TOY_WAKE, TOY_STAR, TOY_KINDS };
 enum { WX_SUN, WX_RAIN, WX_SNOW, WX_SUNSET, WX_NIGHT, WX_COUNT };
 
-/* Where each bank's spoken names start: VOICE_ANIMALS and the rest, and VOICE_COPY_ME and the other prompts. */
+/* Where each bank's spoken names start. Only words a three-year-old knows are spoken: animals, dinosaurs and vehicles. */
 #include "voice_index_gen.h"
 
 typedef struct {
