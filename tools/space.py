@@ -23,7 +23,7 @@ PARTS = {               # each part, and the files in app/ it is made of; a new 
     "animal recordings": [], "dinosaur recordings": [],                  # samples_gen.h, told apart by name
     "pictures": ["characters.c", "side.c", "objects.c", "vehicles.c", "sea.c", "space.c", "monsters.c", "fasnacht.c",
                  "songpics.c", "paper.c", "display.c", "synth_card.c", "train.c"],
-    "sound engine": ["sound.c", "synth_sound.c", "bus_sound.c", "fasnacht_sound.c"],
+    "sound engine": ["sound.c", "synth_sound.c", "bus_sound.c", "drum_sound.c", "fasnacht_sound.c"],
     "band": ["band.c", "band_panel.c"],
     "songs": ["songs.c"],
     "knobs, buttons, games": ["app.c", "copycat.c"],

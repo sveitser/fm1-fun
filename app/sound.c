@@ -66,73 +66,6 @@ typedef struct {
     uint8_t step;
 } Toy;
 
-/* One drum hit: a swept sine, filtered noise, a metallic pair and optionally an animal call. */
-typedef struct {
-    float f0, f1, sweep, tone_decay, tone;
-    float noise, noise_decay, noise_cut;
-    uint8_t noise_high, claps;
-    float metal, metal_f, metal_decay;
-    int8_t animal, semis;
-    float sample_decay;
-} Drum;
-
-#define D_TONE(f0, f1, sw, dec, amt) f0, f1, sw, dec, amt
-#define D_NONE 0, 0, 0, 1, 0
-static const Drum kits[KIT_COUNT][5] = {
-    [KIT_TOY] = {
-        {D_TONE(165, 46, 28, 8, 1.1f), .10f, 40, .2f, 0, 0, 0, 0, 1, -1, 0, 0},
-        {D_TONE(200, 175, 40, 20, .45f), .75f, 15, .5f, 1, 0, 0, 0, 1, -1, 0, 0},
-        {D_TONE(130, 66, 9, 4.5f, 1.0f), .05f, 30, .3f, 0, 0, 0, 0, 1, -1, 0, 0},      /* deep boom tom */
-        {D_TONE(470, 330, 30, 15, .8f), .30f, 80, .7f, 1, 0, 0, 0, 1, -1, 0, 0},      /* bright pop tom */
-        {D_NONE, .55f, 2.6f, .7f, 1, 0, .16f, 3100, 3, -1, 0, 0},
-    },
-    [KIT_BONGO] = {
-        {D_TONE(210, 182, 40, 9, 1), .10f, 50, .4f, 0, 0, 0, 0, 1, -1, 0, 0},
-        {D_TONE(290, 262, 40, 11, 1), .12f, 50, .4f, 0, 0, 0, 0, 1, -1, 0, 0},
-        {D_TONE(420, 392, 50, 15, .95f), .10f, 60, .5f, 0, 0, 0, 0, 1, -1, 0, 0},
-        {D_NONE, .05f, 60, .5f, 1, 0, .9f, 562, 9, -1, 0, 0},
-        {D_NONE, .55f, 22, .6f, 1, 0, 0, 0, 1, -1, 0, 0},
-    },
-    [KIT_POTS] = {
-        {D_TONE(125, 112, 20, 5, .7f), .10f, 20, .3f, 0, 0, .45f, 331, 4, -1, 0, 0},
-        {D_NONE, .20f, 18, .5f, 1, 0, .8f, 622, 7, -1, 0, 0},
-        {D_NONE, .50f, 3.4f, .6f, 1, 0, .30f, 1253, 3, -1, 0, 0},
-        {D_TONE(2630, 2630, 1, 11, .35f), 0, 1, .1f, 0, 0, .45f, 3720, 16, -1, 0, 0},
-        {D_TONE(1810, 1810, 1, 24, .6f), .05f, 80, .5f, 1, 0, 0, 0, 1, -1, 0, 0},
-    },
-    [KIT_BODY] = {
-        {D_TONE(92, 48, 25, 10, 1), .35f, 22, .05f, 0, 0, 0, 0, 1, -1, 0, 0},
-        {D_NONE, .95f, 19, .25f, 1, 3, 0, 0, 1, -1, 0, 0},
-        {D_TONE(2100, 2000, 10, 70, .25f), .8f, 60, .55f, 1, 0, 0, 0, 1, -1, 0, 0},
-        {D_TONE(620, 190, 45, 28, 1), 0, 1, .1f, 0, 0, 0, 0, 1, -1, 0, 0},
-        {D_TONE(900, 700, 30, 40, .9f), .1f, 80, .3f, 0, 0, 0, 0, 1, -1, 0, 0},
-    },
-    [KIT_ROCK] = {      /* kick, snare, hi-hat, tom, crash */
-        {D_TONE(150, 48, 30, 7, 1.25f), .15f, 60, .3f, 0, 0, 0, 0, 1, -1, 0, 0},
-        {D_TONE(195, 175, 40, 18, .5f), .95f, 13, .6f, 1, 0, 0, 0, 1, -1, 0, 0},
-        {D_NONE, .35f, 45, .85f, 1, 0, .8f, 3500, 38, -1, 0, 0},
-        {D_TONE(210, 150, 18, 9, 1.0f), .10f, 40, .4f, 0, 0, 0, 0, 1, -1, 0, 0},
-        {D_NONE, .6f, 1.7f, .75f, 1, 0, .35f, 4300, 1.4f, -1, 0, 0},
-    },
-    [KIT_MARCH] = {
-        {D_TONE(115, 52, 16, 4, 1.2f), .20f, 10, .05f, 0, 0, 0, 0, 1, -1, 0, 0},
-        {D_TONE(230, 200, 40, 25, .3f), .90f, 9, .55f, 1, 0, 0, 0, 1, -1, 0, 0},
-        {D_TONE(1650, 1600, 1, 38, .55f), .35f, 90, .8f, 1, 0, 0, 0, 1, -1, 0, 0},   /* rim click */
-        {D_NONE, .65f, 2.0f, .7f, 1, 0, .30f, 2410, 2, -1, 0, 0},
-        {D_TONE(2850, 2850, 1, 1.6f, .45f), 0, 1, .1f, 0, 0, .20f, 7610, 2.2f, -1, 0, 0},
-    },
-    [KIT_STEEL] = {{D_NONE, 0, 1, 0, 0, 0, 0, 0, 1, -1, 0, 0}},
-    [KIT_LATIN] = {     /* low conga, high conga, cowbell, shaker, tambourine */
-        {D_TONE(150, 128, 40, 6, 1.1f), .12f, 50, .4f, 0, 0, 0, 0, 1, -1, 0, 0},      /* deep open tumba */
-        {D_TONE(340, 310, 60, 18, .7f), .60f, 85, .75f, 1, 0, 0, 0, 1, -1, 0, 0},     /* high conga slap */
-        {D_TONE(810, 800, 1, 14, .25f), .02f, 60, .5f, 1, 0, .9f, 560, 9, -1, 0, 0},
-        {D_NONE, .6f, 16, .75f, 1, 0, 0, 0, 1, -1, 0, 0},
-        {D_NONE, .5f, 8, .8f, 1, 0, .55f, 5200, 6, -1, 0, 0},
-    },
-};
-#undef D_TONE
-#undef D_NONE
-
 static Voice voices[VOICE_COUNT];
 static Toy toys[TOY_COUNT];
 static PLAT_POOL int16_t ks_buf[VOICE_COUNT][KS_SIZE];
@@ -150,6 +83,7 @@ static float dc_x_l, dc_y_l, dc_x_r, dc_y_r;
 /* Per-core voice accumulation buffers (core 0 renders even voices, core 1 renders odd voices). */
 static float block_l0[APP_BLOCK], block_r0[APP_BLOCK];
 static float block_l1[APP_BLOCK], block_r1[APP_BLOCK];
+static float drums_l0[APP_BLOCK], drums_r0[APP_BLOCK], drums_l1[APP_BLOCK], drums_r1[APP_BLOCK];     /* the drums keep to themselves */
 static volatile int render_stereo_flag;
 static volatile int headphones_in;
 
@@ -306,6 +240,8 @@ void sound_reset(void)
 
 static void synth_note_on(Voice *v, float force);
 
+#include "drum_sound.c"
+
 static Voice *voice_for(int owner)
 {
     Voice *best = &voices[0];
@@ -369,7 +305,7 @@ static float note_pan;      /* stereo pan for the next sound_note_on (-1..+1) */
    (about 0.30 of full scale at the voice mix), so chords, friends and songs stack with headroom. */
 static const float trim_animal[CALL_COUNT] = {0.70f, 0.70f, 0.68f, 0.68f, 0.68f, 0.70f, 0.70f, 0.70f, 0.70f, 0.70f, 0.71f, 0.68f, 0.68f, 0.68f, 0.70f, 0.68f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f, 0.66f};
 static const float trim_inst[INST_COUNT] = {0.94f, 1.30f, 0.23f, 1.15f, 0.71f, 0.97f, 1.30f, 0.83f, 0.83f, 0.83f, 1.30f, 1.30f, 0.94f, 0.88f, 1.03f, 0.52f, 1.1f, 0.61f, 1.07f, 0.38f};
-static const float trim_kit[KIT_COUNT] = {0.78f, 0.82f, 1.17f, 0.87f, 0.66f, 0.72f, 0.91f, 0.70f, 0.42f};
+static const float trim_kit[KIT_COUNT] = {1, 1, 1, 1, 1, 1, .91f, 1, 1};     /* the kits' are in their tables (drum_sound.c) */
 static const float trim_vehicle[VEH_COUNT] = {0.86f, 0.70f, 1.30f, 0.70f, 0.59f, 0.97f, 0.68f, 0.86f, 2.40f};
 static const float trim_sea[SEA_COUNT] = {0.88f, 1.50f, 1.30f, 0.65f, 1.43f, 1.50f};
 static const float trim_monster[MON_COUNT] = {1.50f, 1.43f, 1.59f, 1.11f, 1.29f, 1.67f};
@@ -615,37 +551,13 @@ void sound_note_on(int owner, int kind, int idx, int note, float velocity, int c
     } else {
         int key = drum_key(owner, note);
         int slot = idx == KIT_STEEL ? 0 : drum_key_slot[key];
-        float spread = 0;
         v->slot = (uint8_t)slot;
-        v->aux = fm_exp2f((spread + semis) * (1.0f / 12.0f));
-        const Drum *d = &kits[idx][slot];
-        if (idx == KIT_BASEL) {
-            v->rel_mul = 1.0f;               /* its strokes are played one by one in render_fasnacht */
-        } else if (idx == KIT_STEEL) {
+        if (idx == KIT_STEEL) {
             v->env[0] = 1.0f; v->mul[0] = fm_expf(-3.2f * INV_RATE);
-            v->env[1] = 1.0f; v->mul[1] = fm_expf(-10.0f * INV_RATE);
+            v->env[1] = 1.0f; v->mul[1] = fm_expf(-11.0f * INV_RATE);      /* how brightly it is struck, gone before the note is */
+            v->env[2] = 1.0f; v->mul[2] = fm_expf(-7.0f * INV_RATE);
         } else {
-            const float rate[4] = {d->tone_decay, fm_fabsf(d->sweep), d->noise_decay, d->metal_decay};
-            float life = .05f;
-            for (int i = 0; i < 4; ++i) {
-                v->env[i] = 1.0f;
-                v->mul[i] = fm_expf(-rate[i] * INV_RATE);
-            }
-            if (d->claps) {
-                /* Clap burst envelope: fast decay on initial claps, then d->noise_decay on the final tail. */
-                v->mul[1] = fm_expf(-140.0f * INV_RATE);                   /* burst decay (claps have no tone) */
-                v->ph[0] = 0.0f;                                           /* time since last burst */
-            }
-            if (d->tone > 0) life = fm_maxf(life, 6.9f / d->tone_decay);
-            if (d->noise > 0) life = fm_maxf(life, 6.9f / d->noise_decay + (float)d->claps * .03f);
-            if (d->metal > 0) life = fm_maxf(life, 6.9f / d->metal_decay);
-            v->decay = fm_minf(life, 2.5f);
-            if (d->animal >= 0) {
-                v->smp = animal_samples[d->animal];
-                v->len = animal_lengths[d->animal];
-                v->rate = 11025.0f * INV_RATE * fm_exp2f(((float)d->semis + spread + semis) * (1.0f / 12.0f));
-                v->env[0] = 1.0f; v->mul[0] = fm_expf(-d->sample_decay * INV_RATE);
-            }
+            drum_hit(v, index, fm_exp2f(semis * (1.0f / 12.0f)));
         }
     }
     if (quiet_owner(owner))            /* chord notes don't make the cast jump */
@@ -843,7 +755,7 @@ static void render_far(Voice *v, unsigned frames, float *out_l, float *out_r, in
     uint32_t rng = *rng_io;
     if (v->kind == SRC_INST && v->idx >= INST_SYNTH) {
         render_synth(v, frames, out_l, out_r, st, vib, press, vel, gl, gr, gate, cut, rel_mul, &t, &rel, &rng);
-    } else if (v->kind == SRC_INST || v->kind == SRC_DRUM) {
+    } else if (v->kind == SRC_INST) {
         render_fasnacht(v, frames, out_l, out_r, st, vib, press, vel, gl, gr, gate, cut, rel_mul, &t, &rel, &rng);
     } else if (v->kind == SRC_SPACE) {
         float dt0 = v->freq * INV_RATE * vib * (1.0f + .06f * press);
@@ -1152,7 +1064,7 @@ C1_CODE static void render_voice(Voice *v, unsigned index, unsigned frames, floa
     if (c1_fabsf(v->aux) < 1e-9f && v->kind == SRC_INST && v->idx == INST_SAX) v->aux = 0.0f;
     if (c1_fabsf(v->bp) < 1e-9f) v->bp = 0.0f;
 
-    if ((v->kind == SRC_INST && v->idx >= INST_BANK) || (v->kind == SRC_DRUM && v->idx == KIT_BASEL)) {
+    if (v->kind == SRC_INST && v->idx >= INST_BANK) {
         render_far_ptr(v, frames, out_l, out_r, st, vib, press, vel, gl, gr, gate, cut, rel_mul, &t, &rel, &rng);
     } else if (v->kind == SRC_ANIMAL) {
         const int8_t *smp = v->smp;
@@ -1869,107 +1781,34 @@ C1_CODE static void render_voice(Voice *v, unsigned index, unsigned frames, floa
         render_far_ptr(v, frames, out_l, out_r, st, vib, press, vel, gl, gr, gate, cut, rel_mul, &t, &rel, &rng);
     } else if (v->idx == KIT_STEEL) {
         float dt0 = v->freq * INV_RATE * vib;
-        float p = v->ph[0], e0 = v->env[0], e1 = v->env[1], m0 = v->mul[0], m1 = v->mul[1];
+        /* The steel drum: a pan's note rings with its octave and twelfth, which bloom and fade by themselves */
+        float p = v->ph[0], q = v->ph[1], e0 = v->env[0], e1 = v->env[1], e2 = v->env[2], m0 = v->mul[0], m1 = v->mul[1], m2 = v->mul[2];
         for (unsigned n = 0; n < frames; ++n) {
-            float a = e0 * (t < (1.0f / 400.0f) ? t * 400.0f : 1.0f);
-            float out = fast_sin_turns_i(p) + .45f * fast_sin_turns_i(2.0f * p) + .22f * fast_sin_turns_i(3.02f * p);
-            if (e1 > 1e-4f) {
-                out += .1f * fast_sin_turns_i(4.1f * p) * e1;
-                e1 *= m1;
-            }
+            float a = e0 * (t < (1.0f / 700.0f) ? t * 700.0f : 1.0f);
+            float strike = fast_sin_turns_i(2.0f * p) * (.05f + .22f * e1 * vel);
+            float out = fast_sin_turns_i(p + strike) + .38f * e2 * fast_sin_turns_i(q + .12f * e1 * fast_sin_turns_i(3.0f * p));
             e0 *= m0;
+            e1 *= m1;
+            e2 *= m2;
             p += dt0; if (p >= 64.0f) p -= 64.0f;
+            q += dt0 * 2.004f; if (q >= 64.0f) q -= 64.0f;
             if (cut) rel *= .9945f;
-            EMIT(n, out * a * .55f);
+            EMIT(n, out * a * .6f);
             t += INV_RATE;
             if (t > 2.2f || rel < .0005f) { v->on = 0; break; }
         }
-        v->ph[0] = p; v->env[0] = e0; v->env[1] = e1;
+        v->ph[0] = p; v->ph[1] = q; v->env[0] = e0; v->env[1] = e1; v->env[2] = e2;
     } else {
-        /* Drum kits: flush spent sub-envelopes once per block and skip dead layers. */
-        const Drum *d = &kits[v->idx][v->slot];
-        float k = v->aux;
-        if (v->env[0] < 1e-5f) v->env[0] = 0.0f;
-        if (v->env[1] < 1e-5f) v->env[1] = 0.0f;
-        if (!d->claps && v->env[2] < 1e-5f) v->env[2] = 0.0f;
-        if (v->env[3] < 1e-5f) v->env[3] = 0.0f;
-
-        int do_tone = d->tone > 0.0f && v->env[0] > 0.0f;
-        int do_noise = d->noise > 0.0f && (d->claps || v->env[2] > 0.0f);
-        int do_metal = d->metal > 0.0f && v->env[3] > 0.0f;
-        int do_animal = d->animal >= 0 && v->smp != NULL;
-
-        float p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2], p3 = v->ph3;
-        float lp = v->lp, lp2 = v->lp2, bp = v->bp;
-        float e0 = v->env[0], e1 = v->env[1], e2 = v->env[2], e3 = v->env[3];
-        float m0 = v->mul[0], m1 = v->mul[1], m2 = v->mul[2], m3 = v->mul[3];
-        float F = d->noise_cut * .9f;
-        if (F > 1.0f) F = 1.0f;
-        float mf = d->metal_f * k * INV_RATE, mf2 = mf * 1.483f, mf3 = mf * 1.932f;
-        float f1k = d->f1 * k * INV_RATE, dfk = (d->f0 - d->f1) * k * INV_RATE;
-        float gap = d->claps > 3 ? .028f : .011f;
-        float last_clap = d->claps ? (float)(d->claps - 1u) * gap : 0.0f;
-
+        Fm s = fm_state[index];                              /* a copy: the loop may keep it in registers */
+        float k = vib * INV_RATE;
         for (unsigned n = 0; n < frames; ++n) {
-            float out = 0.0f;
-            if (do_tone) {
-                float df = f1k + dfk * e1;
-                float sn = sine_step_fast(&p0, df) * 1.4f;
-                sn = sn / (1.0f + c1_fabsf(sn) * .4f);
-                out += sn * e0 * d->tone;
-                e0 *= m0;
-                e1 *= m1;
-                if (d->f0 < 220.0f && t < .006f)
-                    out += vrand(&rng) * (1.0f - t * (1.0f / .006f)) * .25f * d->tone;
-            }
-            if (do_noise) {
-                float nz = vrand(&rng), env = e2;
-                if (d->claps) {
-                    if (t < last_clap) {
-                        p0 += INV_RATE;
-                        if (p0 >= gap) { p0 -= gap; e2 = 1.0f; }
-                        else e2 *= m1;
-                        env = e2;
-                    } else {
-                        if (p0 < 10.0f) { p0 = 10.0f; e2 = 1.0f; }
-                        env = e2;
-                        e2 *= m2;
-                    }
-                } else {
-                    e2 *= m2;
-                }
-                float hp = nz - lp - .9f * bp;
-                bp += F * hp;
-                lp += F * bp;
-                float shaped = d->noise_high ? hp * .3f + bp * .85f : lp;
-                out += shaped * env * d->noise;
-            }
-            if (do_metal) {
-                p1 += mf; if (p1 >= 1.0f) p1 -= 1.0f;
-                p2 += mf2; if (p2 >= 1.0f) p2 -= 1.0f;
-                p3 += mf3; if (p3 >= 1.0f) p3 -= 1.0f;
-                float sq = (p1 < .5f ? 1.0f : -1.0f) + (p2 < .5f ? 1.0f : -1.0f) + (p3 < .5f ? .45f : -.45f);
-                lp2 += .35f * (sq - lp2);
-                out += (sq - lp2) * .3f * e3 * d->metal;
-                e3 *= m3;
-            }
-            if (do_animal) {
-                out += sample_read(v->smp, v->len, v->pos) * e0 * 1.1f;
-                e0 *= m0;
-                v->pos += v->rate;
-                if ((uint32_t)v->pos + 1u >= v->len) { v->on = 0; do_animal = 0; }
-            }
-            if (t > v->decay && !do_animal)
-                v->on = 0;
+            float out = fm_sample(&s, k, &rng, gate, press, t);
             if (cut) rel *= .9945f;
             EMIT(n, out);
             t += INV_RATE;
-            if (rel < .0005f) v->on = 0;
-            if (!v->on) break;
+            if (t > s.life || rel < .0005f) { v->on = 0; break; }
         }
-        v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2; v->ph3 = p3;
-        v->lp = lp; v->lp2 = lp2; v->bp = bp;
-        v->env[0] = e0; v->env[1] = e1; v->env[2] = e2; v->env[3] = e3;
+        fm_state[index] = s;
     }
     v->t = t;
     v->rel = rel;
@@ -1989,24 +1828,34 @@ static unsigned inner_clips;
 #define INNER(v) do { } while (0)
 #endif
 
+static inline __attribute__((always_inline)) int on_drums(const Voice *v) { return v->kind == SRC_DRUM && v->idx != KIT_STEEL; }
+
+/* the drums' own channel: loud hits lean into a soft ceiling, as on tape */
+static inline __attribute__((always_inline)) float drum_bus(float x)
+{
+    x *= DRUM_GAIN;
+    x = x > 1.5f ? 1.5f : x < -1.5f ? -1.5f : x;
+    return DRUM_TOP * x * (1.0f - x * x * (4.0f / 27.0f));
+}
+
 /* Core 1 worker (odd voices 1, 3, ..., 15) and Core 0 helper (even voices 0, 2, ..., 14). */
 C1_CODE static void render_odd_job(uint32_t frames)
 {
     int st = render_stereo_flag;
     for (unsigned n = 0; n < frames; ++n) {
-        block_l1[n] = 0.0f;
-        if (st) block_r1[n] = 0.0f;
+        block_l1[n] = drums_l1[n] = 0.0f;
+        if (st) block_r1[n] = drums_r1[n] = 0.0f;
     }
     for (unsigned i = 1; i < VOICE_COUNT; i += 2u) {
         if (voices[i].on) {
 #ifdef PLAT_HOST
             uint32_t t0 = plat_ticks24();
             unsigned k = voices[i].kind == SRC_DRUM && voices[i].idx != KIT_STEEL ? 2u : voices[i].kind;
-            render_voice(&voices[i], i, frames, block_l1, block_r1, st);
+            render_voice(&voices[i], i, frames, on_drums(&voices[i]) ? drums_l1 : block_l1, on_drums(&voices[i]) ? drums_r1 : block_r1, st);
             cost_ticks[k] += plat_ticks24() - t0;
             cost_frames[k] += frames;
 #else
-            render_voice(&voices[i], i, frames, block_l1, block_r1, st);
+            render_voice(&voices[i], i, frames, on_drums(&voices[i]) ? drums_l1 : block_l1, on_drums(&voices[i]) ? drums_r1 : block_r1, st);
 #endif
         }
     }
@@ -2016,19 +1865,19 @@ C1_CODE static void render_even_job(uint32_t frames)
 {
     int st = render_stereo_flag;
     for (unsigned n = 0; n < frames; ++n) {
-        block_l0[n] = 0.0f;
-        if (st) block_r0[n] = 0.0f;
+        block_l0[n] = drums_l0[n] = 0.0f;
+        if (st) block_r0[n] = drums_r0[n] = 0.0f;
     }
     for (unsigned i = 0; i < VOICE_COUNT; i += 2u) {
         if (voices[i].on) {
 #ifdef PLAT_HOST
             uint32_t t0 = plat_ticks24();
             unsigned k = voices[i].kind == SRC_DRUM && voices[i].idx != KIT_STEEL ? 2u : voices[i].kind;
-            render_voice(&voices[i], i, frames, block_l0, block_r0, st);
+            render_voice(&voices[i], i, frames, on_drums(&voices[i]) ? drums_l0 : block_l0, on_drums(&voices[i]) ? drums_r0 : block_r0, st);
             cost_ticks[k] += plat_ticks24() - t0;
             cost_frames[k] += frames;
 #else
-            render_voice(&voices[i], i, frames, block_l0, block_r0, st);
+            render_voice(&voices[i], i, frames, on_drums(&voices[i]) ? drums_l0 : block_l0, on_drums(&voices[i]) ? drums_r0 : block_r0, st);
 #endif
         }
     }
@@ -2567,8 +2416,8 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
         PLAT_FAR(render_even_job)(frames);
     } else {
         for (unsigned n = 0; n < frames; ++n) {
-            block_l0[n] = 0.0f;
-            if (st) block_r0[n] = 0.0f;
+            block_l0[n] = drums_l0[n] = 0.0f;
+            if (st) block_r0[n] = drums_r0[n] = 0.0f;
         }
     }
     if (any_odd) {
@@ -2576,7 +2425,11 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
             PLAT_FAR(render_odd_job)(frames);
         for (unsigned n = 0; n < frames; ++n) {
             block_l0[n] += block_l1[n];
-            if (st) block_r0[n] += block_r1[n];
+            drums_l0[n] += drums_l1[n];
+            if (st) {
+                block_r0[n] += block_r1[n];
+                drums_r0[n] += drums_r1[n];
+            }
         }
     }
 
@@ -2611,6 +2464,7 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
         }
     }
 
+    int drums_in = trem_depth > 0.0f || wah > 0.0f || crunch || synth;
     int any_toys = toys[0].kind || toys[1].kind;
     int run_echo = echo_active > 0u;
     if (echo_active > frames) echo_active -= frames;
@@ -2624,6 +2478,11 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
     for (unsigned n = 0; n < frames; ++n) {
         float xl = block_l0[n];
         float xr = st ? block_r0[n] : xl;
+
+        /* The drums: past the limiter, the chorus and the glue, which would squash and smear them, and only a little in the
+           room. What is there to bend them, silly, crunch and GLO's synth, still gets them: then they go in with the rest. */
+        float dl = drum_bus(drums_l0[n]), dr = st ? drum_bus(drums_r0[n]) : dl;
+        float in_l = drums_in ? dl * .5f : 0, in_r = drums_in ? dr * .5f : 0;
 
         /* Voice-mix limiter (smooth lookahead when hot; cheap decay otherwise). */
         {
@@ -2642,6 +2501,10 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
 #endif
             }
         }
+
+        xl += in_l;
+        if (st) xr += in_r;
+        if (drums_in) dl = dr = 0;
 
         if (trem_depth > 0.0f) {
             if ((n & 15u) == 0u) {
@@ -2700,8 +2563,8 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
                 float older_r = (float)echo_buf_r[(echo_head - 2701u) & (ECHO_SIZE - 1u)];
                 float newer_r = (float)echo_buf_r[(echo_head - 2700u) & (ECHO_SIZE - 1u)];
                 float tap_r = (older_r + (newer_r - older_r) * qf) * (1.0f / 32768.0f);
-                echo_in_l += .2f * (xl * .5f + tap_r * echo_feedback - echo_in_l);
-                echo_in_r += .2f * (xr * .5f + tap_l * echo_feedback - echo_in_r);
+                echo_in_l += .2f * ((xl + dl * .5f) * .5f + tap_r * echo_feedback - echo_in_l);
+                echo_in_r += .2f * ((xr + dr * .5f) * .5f + tap_l * echo_feedback - echo_in_r);
                 if (++quarter == 4u) {
                     quarter = 0;
                     INNER(echo_in_l);
@@ -2715,7 +2578,7 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
                 MEASURE(tap_l * echo_wet * 2.0f, peak_echo);
                 MEASURE(tap_r * echo_wet * 2.0f, peak_echo);
             } else {
-                echo_in_l += .2f * (xl * .5f + tap_l * echo_feedback - echo_in_l);
+                echo_in_l += .2f * ((xl + dl * .5f) * .5f + tap_l * echo_feedback - echo_in_l);
                 if (++quarter == 4u) {
                     quarter = 0;
                     INNER(echo_in_l);
@@ -2730,7 +2593,7 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
         /* the chorus, then the room */
         if (chorus)
             chorus_step(&yl, &yr, st);
-        room_step(st ? (yl + yr) * .5f : yl, keep);
+        room_step((st ? (yl + yr) * .5f : yl) + dl * .1f, keep);
         yl += rm.l * room_wet;
         MEASURE(rm.l * room_wet, peak_room);
         if (st) {
@@ -2804,6 +2667,8 @@ void app_render(int32_t *stereo, uint32_t frames, uint32_t master_q12)
             synth_step(&yl, &yr, st);
 
         glue_step(&yl, &yr, st, n);
+        yl += dl;
+        if (st) yr += dr;
 
         /* Spoken names: duck music gently while speaking. */
         float sv = say_sample();

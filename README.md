@@ -27,6 +27,7 @@ did nearly all of the work.
 - **Other songs**: Chinese, Basel, Swiss and German ones (below).
 - **A band on a double-decker train**: SEQ opens it, and a child builds a song out of players and wagons, without playing a note (below).
 - **A fuller sound**: a smooth room instead of a tinny one, a chorus on strings, synths and ghosts, quiet sounds brought up beside loud ones, and synths that drift a little, like old ones.
+- **FM drums**: all nine kits are frequency modulation, with pitch drops, metal and snares, and a channel of their own so that they stay tight.
 - **Songs to tear up**: hold a toy button while a song plays (below).
 - **Three strengths of snow**: snow, heavy snow with wind, and a blizzard.
 - **Favourites first**: animals, dinosaurs, vehicles (plane, then train), instruments (piano), then the rest.
@@ -126,7 +127,7 @@ You need a computer with Chrome or Edge, and a USB cable that carries data.
 3. Press Connect, allow MIDI, and press Install. **Do not unplug it while it writes.** It restarts by itself.
 
 **Which version is on the FM-1?** For the first six seconds after it is switched on, the screen shows it at the bottom:
-`v9`. No number means version 1 or 2.
+`v10`. No number means version 1 or 2.
 
 The `wanjufang` download of a [build](https://github.com/sveitser/fm1-fun/actions/workflows/build.yml) is the firmware file alone (`wanjufang.fwsc`), for fm1-base's `fm1_install.py`. M-VAVE's
 M-UPGRADE program does not take it: version 3.11 wants a three-digit version number, and says "Invalid OTA firmware".
@@ -169,6 +170,7 @@ The firmware build needs the JieLi tools once: `.deps/fm1-base/tools/setup_toolc
 - **Change a drawing.** `app/side.c` (animals and dinosaurs), `app/fasnacht.c`, `app/songpics.c`.
 - **Change a synth, or what GLO does.** `app/synth_sound.c`.
 - **Change the band's tunes.** `app/band.c`: tunes, basses, chords and beats are tables of letters at the top.
+- **Change a drum.** `app/drum_sound.c`: each kit is a table of five drums.
 - **Change the room, the chorus or the loudness.** `app/bus_sound.c`.
 - **Change a song.** `app/songs.c`; its picture is in `app/songpics.c`.
 

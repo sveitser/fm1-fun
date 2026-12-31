@@ -1,16 +1,4 @@
-/* Basel Fasnacht: the piccolo, the Guggemusig, the Waggis and the Basel drum. Runs from the flash, through render_far. */
-
-/* The Basel drum by its strokes, as (seconds from the last one, loudness): a slot plays its row, then stops. */
-typedef struct { float wait, loud; } Stroke;
-static const Stroke basel_strokes[5][6] = {
-    {{0, 1}},                                                                      /* one stroke */
-    {{0, .4f}, {.034f, 1}},                                                        /* a flam */
-    {{0, .45f}, {.05f, .5f}, {.05f, 1}},                                           /* a ruff */
-    {{0, .5f}, {.062f, .5f}, {.062f, .6f}, {.062f, .7f}, {.062f, 1}},              /* a five-stroke roll */
-    {{0, .5f}},                                                                    /* the long roll: goes on while the key is held */
-};
-#define ROLL_GAP .043f
-#define ROLL_MAX 5.0f
+/* Basel Fasnacht: the piccolo, the Guggemusig and the Waggis (the Basel drum is in drum_sound.c). Runs from the flash, through render_far. */
 
 static void render_fasnacht(Voice *v, unsigned frames, float *out_l, float *out_r, int st, float vib, float press,
                             float vel, float gl, float gr, int gate, int cut, float rel_mul, float *t_io, float *rel_io,
@@ -18,53 +6,7 @@ static void render_fasnacht(Voice *v, unsigned frames, float *out_l, float *out_
 {
     float t = *t_io, rel = *rel_io, dt0 = v->freq * INV_RATE * vib;
     uint32_t rng = *rng_io;
-    if (v->kind == SRC_DRUM) {
-        unsigned slot = v->slot, stroke = v->ks_pos;
-        float k = v->aux, next = v->env[3], en = v->env[0], et = v->env[1];
-        float p0 = v->ph[0], p1 = v->ph[1], lp = v->lp, bp = v->bp;
-        float mn = v->mul[0], mt = v->mul[1];
-        if (!stroke) {
-            mn = fm_expf(-17.0f * INV_RATE);                              /* the snares */
-            mt = fm_expf(-24.0f * INV_RATE);                              /* the deep barrel */
-        }
-        for (unsigned n = 0; n < frames; ++n) {
-            next -= INV_RATE;
-            if (next <= 0.0f && stroke < 65000u) {
-                float loud = 0;
-                if (slot == 4u) {
-                    if (gate ? t < ROLL_MAX : t < .5f) {
-                        loud = (stroke & 1u ? .62f : .74f) * c1_minf(1.0f, .55f + t) * (1.0f + .3f * press);
-                        next = ROLL_GAP;
-                    }
-                } else if (stroke < 6u) {
-                    loud = basel_strokes[slot][stroke].loud;
-                    next = stroke < 5u ? basel_strokes[slot][stroke + 1u].wait : 1.0f;
-                    if (next <= 0.0f) next = 9.0f;
-                }
-                if (loud > 0.0f) {
-                    en = loud;
-                    et = loud;
-                    ++stroke;
-                } else {
-                    stroke = 65000u;
-                }
-            }
-            float nz = vrand(&rng), hp = nz - lp - .8f * bp;
-            bp += .55f * hp;
-            lp += .55f * bp;
-            float s = sine_step_fast(&p0, 172.0f * k * INV_RATE * (1.0f + .35f * et)) + .55f * sine_step_fast(&p1, 268.0f * k * INV_RATE);
-            float out = (hp * .35f + bp * .8f) * en * .8f + s * et * .75f;
-            en *= mn;
-            et *= mt;
-            if (cut) rel *= .9945f;
-            EMIT(n, out);
-            t += INV_RATE;
-            if (rel < .0005f || (stroke && en < .0008f)) { v->on = 0; break; }
-        }
-        v->ks_pos = (uint16_t)stroke;
-        v->env[3] = next; v->env[0] = en; v->env[1] = et; v->mul[0] = mn; v->mul[1] = mt;
-        v->ph[0] = p0; v->ph[1] = p1; v->lp = lp; v->bp = bp;
-    } else if (v->idx == INST_PICCOLO) {
+    if (v->idx == INST_PICCOLO) {
         float p0 = v->ph[0], lp = v->lp, e0 = v->env[0], m0 = v->mul[0], d = dt0;
         for (unsigned n = 0; n < frames; ++n) {
             if ((n & 31u) == 0u)

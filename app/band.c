@@ -140,7 +140,7 @@ static void bd_deck(unsigned deck, const BandPlayer *p, unsigned step)
             int note = (int)(own >> 5 & 127u);
             unsigned length = (own >> 12) + 1u;
             if (book == BOOK_DRUMS) {
-                bd_drum(deck, p, mapped[note % 12], .62f * lean);
+                bd_drum(deck, p, mapped[note % 12], .7f * lean);
                 continue;
             }
             if (!j)
@@ -157,9 +157,9 @@ static void bd_deck(unsigned deck, const BandPlayer *p, unsigned step)
         const char (*beat)[17] = bd_beats[p->tune & 7u];
         for (unsigned d = 0; d < 3u && d <= p->busy; ++d)
             if (beat[d][step % 16u] == 'x')
-                bd_drum(deck, p, d, (d == 2u ? .42f : .6f) * lean);
+                bd_drum(deck, p, d, (d == 2u ? .5f : .7f) * lean);
         if (p->busy == 3 && BD_ROLL >> step & 1u)
-            bd_drum(deck, p, step > 26u ? 3u : 1u, .36f);
+            bd_drum(deck, p, step > 26u ? 3u : 1u, .42f);
         return;
     }
     unsigned length = 0;
