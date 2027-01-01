@@ -271,6 +271,20 @@ static void draw_song_picture(const Xf *t, int song_idx, float wiggle, const Pos
         circle(&s, 23, 58, 5, C_ORANGE, 0);
         break;
     }
+    case SONG_STARS: {                     /* a round blue lantern, with the moon and stars on it */
+        stroke(t, -62, 58, -6, -62, 5, C_WOOD);
+        Xf s = xf_child(t, -2, -58, wiggle * 1.8f);
+        stroke(&s, 0, 0, 0, 14, 2.5f, C_DARK);
+        circle(&s, 0, 56, 46, C_BLUE, 1);
+        rounded(&s, -16, 8, 32, 9, 3, C_GOLD, 0);
+        rounded(&s, -16, 96, 32, 9, 3, C_GOLD, 0);
+        circle(&s, -10, 56, 25, C_YELLOW, 0);
+        circle(&s, 2, 50, 21, C_BLUE, 0);
+        star_shape(&s, 22, 34, 9, 4, 5, 0, C_LIGHT, 0);
+        star_shape(&s, 28, 64, 7, 3, 5, .1f, C_LIGHT, 0);
+        star_shape(&s, 8, 56, 6, 2.6f, 5, .05f, C_LIGHT, 0);
+        break;
+    }
     case SONG_CROCODILE:
         draw_crocodile(t, p);
         waves(t, 40, wiggle);

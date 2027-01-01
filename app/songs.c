@@ -85,10 +85,10 @@ static const uint8_t ride_notes[] = {
 };
 /* Hans in the snails' hole has all he wants, and what he has he does not want: traditional, Basel and Alsace */
 static const uint8_t hans_notes[] = {
-    G4,2,  C5,4, G5,4,  E5,3, D5,1, C5,2, C5,2,  D5,2, D5,2, G4,2, G4,2,  C5,6, G4,2,
-    C5,4, G5,4,  E5,3, D5,1, C5,2, C5,2,  D5,2, D5,2, G4,2, G4,2,  C5,6, E5,2,
+    G4,2,  C5,4, G5,4,  E5,2, E5,2, C5,2, C5,2,  D5,2, D5,2, G4,2, G4,2,  C5,6, G4,2,
+    C5,4, G5,4,  E5,2, E5,2, C5,2, C5,2,  D5,2, D5,2, G4,2, G4,2,  C5,6, E5,2,
     D5,2, E5,2, F5,2, D5,2,  E5,2, F5,2, G5,2, E5,2,  D5,2, E5,2, F5,2, D5,2,  E5,2, F5,2, G5,2, G4,2,
-    C5,4, G5,4,  E5,3, D5,1, C5,2, C5,2,  D5,2, D5,2, G4,2, G4,2,  C5,6,
+    C5,4, G5,4,  E5,2, E5,2, C5,2, C5,2,  D5,2, D5,2, G4,2, G4,2,  C5,6,
 };
 /* Swiss. The white goat over on the hill */
 static const uint8_t goat_notes[] = {
@@ -128,16 +128,19 @@ static const uint8_t lantern_notes[] = {
     G5,4, E5,2, C5,4, E5,2,  G5,4, E5,2, C5,4, C5,2,  D5,2, D5,2, D5,2, D5,2, E5,2, D5,2,  C5,10, E5,2,
     G5,4, E5,2, C5,4, E5,2,  G5,4, E5,2, C5,4, C5,2,  D5,2, D5,2, D5,2, D5,2, E5,2, D5,2,  C5,10,
 };
-/* the crocodile from the Nile */
+/* lantern, lantern, sun, moon and stars */
+static const uint8_t stars_notes[] = {
+    A4,4,  G4,8, E4,4, A4,4,  G4,8, E4,8,  G4,4, G4,4, A4,4, A4,4,  G4,8, E4,4, C4,2, E4,2,
+    G4,4, G4,4, E4,4, C4,2, E4,2,  G4,4, G4,4, E4,4, C4,2, E4,2,  G4,4, G4,2, G4,2, A4,2, A4,2, A4,4,  G4,4, G4,4, E4,4,
+};
+/* what is coming there? a crocodile from Africa */
 static const uint8_t crocodile_notes[] = {
-    G4,4,  C5,4, C5,2, D5,2, E5,4, G4,4,  C5,4, C5,2, D5,2, E5,6, E5,2,  D5,6, E5,2, D5,2, C5,2, B4,2, A4,2,
-    G4,4, B4,2, A4,2, G4,4, G4,2, G4,2,  C5,2, C5,2, C5,2, D5,2, E5,4, G4,2, G4,2,
-    C5,2, C5,2, C5,2, D5,2, E5,6, E5,2,  D5,6, E5,2, D5,2, C5,2, B4,2, A4,2,
-    G4,4, B4,2, A4,2, G4,4, G4,2, G4,2,  C5,2, C5,2, C5,2, D5,2, E5,4, G4,2, G4,2,
-    C5,2, C5,2, C5,2, D5,2, E5,6, E5,2,  D5,6, E5,2, D5,2, C5,2, B4,2, A4,2,
-    G4,4, B4,2, A4,2, G4,4, G4,2, G4,2,  C5,2, C5,2, C5,2, D5,2, E5,4, G4,2, G4,2,
-    C5,2, C5,2, C5,2, D5,2, E5,4, G4,2, G4,2,  C5,2, C5,2, C5,2, D5,2, E5,4, G4,2, G4,2,
-    C5,2, C5,2, C5,2, D5,2, E5,6, E5,2,  D5,6, E5,2, D5,2, E5,2, D5,2, E5,2,  C5,4, C5,4, C5,12,
+    G3,2, G3,2,  C4,4, E4,2, D4,2, C4,4, G3,2, G3,2,  C4,4, E4,2, D4,2, C4,6, C4,2,  B3,6, C4,2, D4,4, G3,4,
+    C4,4, C4,4, C4,4, G3,2, G3,2,  C4,4, E4,2, D4,2, C4,4, G3,2, G3,2,  C4,4, E4,2, D4,2, C4,6, C4,2,  B3,6, C4,2, D4,4, G3,4,
+    C4,4, C4,4, C4,4, C4,2, C4,2,  F4,2, F4,2, F4,2, F4,2, A4,4, F4,2, F4,2,  E4,4, C4,2, E4,2, G4,4, E4,2, C4,2,
+    G3,4, B3,2, D4,2, F4,4, D4,2, B3,2,
+    C4,4, C4,4, C4,4, C4,2, C4,2,  F4,2, F4,2, F4,2, F4,2, A4,4, F4,2, F4,2,  E4,4, C4,2, E4,2, G4,4, E4,2, C4,2,
+    G3,4, B3,2, D4,2, F4,4, D4,2, B3,2,  C4,4, C4,4, C4,4,
 };
 /* gallop, little horse: Carl Gottlieb Hering (1766-1853) */
 static const uint8_t pony_notes[] = {
@@ -180,7 +183,8 @@ const Song songs[SONG_COUNT] = {
     SONG("Vo Luzern gäge Wäggis", 150, boat_notes),
     SONG("Ramseiers wei go grase", 105, grass_notes),
     SONG("Ich geh mit meiner Laterne", 115, lantern_notes),
-    SONG("Das Krokodil vom Nil", 130, crocodile_notes),
+    SONG("Laterne, Laterne", 125, stars_notes),
+    SONG("Das Krokodil-Lied", 125, crocodile_notes),
     SONG("Hopp, hopp, hopp", 125, pony_notes),
     SONG("Schwäbsche Eisebahne", 125, train_notes),
     SONG("Alle meine Entchen", 125, ducklings_notes),

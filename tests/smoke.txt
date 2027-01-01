@@ -656,9 +656,24 @@ shot song_14.png
 turn SELECT 1
 wait 400
 shot song_15.png
+# Laterne, Laterne starts A4 G4 E4
+expect teach 0
+tapkey 16 100
+tapkey 14 100
+tapkey 11 100
+expect teach 3
+wait 1000
 turn SELECT 1
 wait 400
 shot song_16.png
+# the crocodile starts G3 G3 C4 E4
+expect teach 0
+tapkey 2 100
+tapkey 2 100
+tapkey 7 100
+tapkey 11 100
+expect teach 4
+wait 1000
 turn SELECT 1
 wait 400
 shot song_17.png
@@ -668,6 +683,9 @@ shot song_18.png
 turn SELECT 1
 wait 400
 shot song_19.png
+turn SELECT 1
+wait 400
+shot song_20.png
 turn SELECT 1
 expect song 0
 tap REC

@@ -39,7 +39,7 @@ did nearly all of the work.
 | Keys | The creature sings that note. Bashing six at once starts a party of sounds and key lights |
 | PRESETS | The next box: 动物 animals, 恐龙 dinosaurs, 交通工具 vehicles, 乐器 instruments, 合成器 synths, 打鼓 drums, 海底世界 sea, 太空 space, 怪兽 monsters, 狂欢节 Fasnacht (one click left of the animals) |
 | ALGORITHM | The next one in the box |
-| SELECT, PLAY | Pick one of 20 songs, and play or stop it. It goes round and round, and the keys light up in time |
+| SELECT, PLAY | Pick one of 21 songs, and play or stop it. It goes round and round, and the keys light up in time |
 | REC | Tap: the lit key is the next note of the song. Hold: a copy-me game |
 | SEQ | Opens and closes the [band](#the-band) |
 | ARP | One note or a chord for each key |
@@ -115,7 +115,7 @@ down to grey, right for more. One click below 0% is SCREEN OFF: a black screen, 
 1. **Chinese**: 两只老虎, 小毛驴, 找朋友, 新年好, 茉莉花, 卖报歌
 2. **Basel**: Z'Basel an mym Rhy, Glaine Zottelbär (to the tune of "Ich bin ein dicker Tanzbär"), Rite, rite, Rössli, Hans im Schnäggeloch
 3. **Swiss**: Det äne am Bergli, Es Buurebüebli, Vo Luzern gäge Wäggis, Ramseiers wei go grase
-4. **German**: Ich geh mit meiner Laterne, Das Krokodil vom Nil, Hopp, hopp, hopp, Schwäbsche Eisebahne, Alle meine Entchen
+4. **German**: Ich geh mit meiner Laterne, Laterne, Laterne (Sonne, Mond und Sterne), Das Krokodil-Lied (Ei, was kommt denn da?), Hopp, hopp, hopp, Schwäbsche Eisebahne, Alle meine Entchen
 5. 生日快乐, Happy Birthday
 
 ## Install
@@ -127,7 +127,7 @@ You need a computer with Chrome or Edge, and a USB cable that carries data.
 3. Press Connect, allow MIDI, and press Install. **Do not unplug it while it writes.** It restarts by itself.
 
 **Which version is on the FM-1?** For the first six seconds after it is switched on, the screen shows it at the bottom:
-`v10`. No number means version 1 or 2.
+`v11`. No number means version 1 or 2.
 
 The `wanjufang` download of a [build](https://github.com/sveitser/fm1-fun/actions/workflows/build.yml) is the firmware file alone (`wanjufang.fwsc`), for fm1-base's `fm1_install.py`. M-VAVE's
 M-UPGRADE program does not take it: version 3.11 wants a three-digit version number, and says "Invalid OTA firmware".
